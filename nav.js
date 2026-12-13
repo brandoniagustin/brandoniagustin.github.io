@@ -7,7 +7,8 @@
     { ruta: "/",                       txt: "Panel",            ico: "🏠" },
     { ruta: "/dolar-mep-ccl/",         txt: "Dólar MEP y CCL",  ico: "💵" },
     { ruta: "/Merval-Rofex20/indices/", txt: "Merval & Rofex 20", ico: "📈" },
-    { ruta: "/Spot-Futuros/",          txt: "Spot & Futuros",   ico: "🏦" }
+    { ruta: "/Spot-Futuros/",          txt: "Spot & Futuros",   ico: "🏦" },
+    { ruta: "/Licitaciones/",          txt: "Licitaciones",     ico: "🏛️" }
   ];
   if (document.getElementById("bnav")) return;
   var aqui = location.pathname.toLowerCase();

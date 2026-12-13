@@ -14,7 +14,7 @@
   header .sub{color:var(--mut);font-size:14px;margin-left:10px}
   header .hora{color:var(--mut);font-size:13px}
   header .hora b{color:var(--txt)}
-  main{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:22px 28px}
+  main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:22px 28px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
   .cab{display:flex;align-items:center;gap:10px}
   .cab .ico{font-size:22px;line-height:1}
@@ -38,6 +38,7 @@
   .vacio{color:var(--mut);font-size:13px;padding:10px 0}
   footer{color:var(--mut);font-size:12px;padding:6px 28px 28px;line-height:1.6}
   footer a{color:var(--mut)}
+  @media (max-width:1300px){ main{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:1000px){ main{grid-template-columns:1fr;padding:16px} header{padding:18px 16px 14px} header .sub{display:block;margin:4px 0 0} footer{padding:6px 16px 24px} }
 </style>
 </head>
@@ -71,10 +72,18 @@
     <svg class="spark" id="s-spot" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div class="pie"><small id="p-spot"></small><a class="btn" href="/Spot-Futuros/">Entrar →</a></div>
   </section>
+
+  <section class="card" id="c-licit">
+    <div class="cab"><span class="ico">🏛️</span><h2>Licitaciones</h2><span class="est" id="e-licit"><i class="dot"></i><span></span></span></div>
+    <p class="desc">Tesoro Nacional y obligaciones negociables</p>
+    <div class="filas" id="f-licit"><div class="vacio">Cargando…</div></div>
+    <svg class="spark" id="s-licit" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div class="pie"><small id="p-licit"></small><a class="btn" href="/Licitaciones/">Entrar →</a></div>
+  </section>
 </main>
 
 <footer>
-  Elaborado por @brandoniagustin con información pública de BYMA, A3 Mercados y BCRA. Los datos de mercado tienen unos 20 minutos de demora.
+  Elaborado por @brandoniagustin con información pública de BYMA, A3 Mercados, BCRA, Secretaría de Finanzas y CNV. Los datos de mercado tienen unos 20 minutos de demora.
   La información es de carácter informativo y no constituye una recomendación de inversión.
 </footer>
 
@@ -176,8 +185,28 @@ async function spot(){
   estado("spot", habil && ar.min>=10*60 && ar.min<15*60, vivo && vivo.fecha===hoyAR());
 }
 
+// ---- Licitaciones: próxima y última del Tesoro + suscripciones de ONs abiertas
+async function licit(){
+  const [T, S] = await Promise.all([get("/Licitaciones/data/tesoro.json"), get("/Licitaciones/data/suscripciones.json")]);
+  const box = document.getElementById("f-licit");
+  if(!T){ box.innerHTML = '<div class="vacio">Sin datos por ahora.</div>'; return; }
+  const hoy = hoyAR(), res = (T.resultados||[]).filter(r => !r.conversion && !r.segunda_vuelta && r.totales && r.totales.ve_adjudicado && r.totales.moneda!=="USD");
+  const prox = (T.calendario||[]).filter(e => e.tipo==="licitacion" && e.fecha>=hoy).sort((a,b)=>a.fecha<b.fecha?-1:1)[0];
+  const u = res[0], abiertas = ((S&&S.emisiones)||[]).filter(e => !e.resultado).length;
+  box.innerHTML =
+    fila("Próxima licitación", prox ? ddmm(prox.fecha) : "—", prox ? "" : '<span class="flat">sin fecha</span>') +
+    (u ? fila("Adjudicado " + ddmm(u.fecha), "$ " + fmt(u.totales.ve_adjudicado/1e6) + " bill.",
+              u.totales.cobertura ? `<span class="flat">${fmt(u.totales.cobertura)}x ofert.</span>` : "") : "") +
+    fila("ONs en suscripción", String(abiertas), "");
+  spark("licit", res.slice(0, 12).reverse().map(r => r.totales.ve_adjudicado));
+  const el = document.getElementById("e-licit");
+  el.className = "est " + (prox && prox.fecha===hoy ? "ab" : "");
+  el.querySelector("span").textContent = prox && prox.fecha===hoy ? "Licitación hoy" : abiertas ? abiertas + " ONs abiertas" : "";
+  document.getElementById("p-licit").textContent = u ? "Última licitación " + ddmm(u.fecha) : "";
+}
+
 async function todo(){
-  await Promise.all([dolar(), indices(), spot()]);
+  await Promise.all([dolar(), indices(), spot(), licit()]);
   document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
 }
 todo(); setInterval(todo, 120000);
