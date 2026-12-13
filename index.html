@@ -187,21 +187,21 @@ async function spot(){
 
 // ---- Licitaciones: próxima y última del Tesoro + suscripciones de ONs abiertas
 async function licit(){
-  const [T, S] = await Promise.all([get("/Licitaciones/data/tesoro.json"), get("/Licitaciones/data/suscripciones.json")]);
+  const [T, S, A] = await Promise.all([get("/Licitaciones/data/tesoro.json"), get("/Licitaciones/data/suscripciones.json"), get("/Licitaciones/data/a3.json")]);
   const box = document.getElementById("f-licit");
   if(!T){ box.innerHTML = '<div class="vacio">Sin datos por ahora.</div>'; return; }
   const hoy = hoyAR(), res = (T.resultados||[]).filter(r => !r.conversion && !r.segunda_vuelta && r.totales && r.totales.ve_adjudicado && r.totales.moneda!=="USD");
   const prox = (T.calendario||[]).filter(e => e.tipo==="licitacion" && e.fecha>=hoy).sort((a,b)=>a.fecha<b.fecha?-1:1)[0];
-  const u = res[0], abiertas = ((S&&S.emisiones)||[]).filter(e => !e.resultado).length;
+  const u = res[0], abiertas = A && A.licitaciones ? A.licitaciones.filter(x => x.estado!=="finalizada").length : ((S&&S.emisiones)||[]).filter(e => !e.resultado).length;
   box.innerHTML =
     fila("Próxima licitación", prox ? ddmm(prox.fecha) : "—", prox ? "" : '<span class="flat">sin fecha</span>') +
     (u ? fila("Adjudicado " + ddmm(u.fecha), "$ " + fmt(u.totales.ve_adjudicado/1e6) + " bill.",
               u.totales.cobertura ? `<span class="flat">${fmt(u.totales.cobertura)}x ofert.</span>` : "") : "") +
-    fila("ONs en suscripción", String(abiertas), "");
+    fila("ONs por licitar", String(abiertas), "");
   spark("licit", res.slice(0, 12).reverse().map(r => r.totales.ve_adjudicado));
   const el = document.getElementById("e-licit");
   el.className = "est " + (prox && prox.fecha===hoy ? "ab" : "");
-  el.querySelector("span").textContent = prox && prox.fecha===hoy ? "Licitación hoy" : abiertas ? abiertas + " ONs abiertas" : "";
+  el.querySelector("span").textContent = prox && prox.fecha===hoy ? "Licitación hoy" : abiertas ? abiertas + " ONs por licitar" : "";
   document.getElementById("p-licit").textContent = u ? "Última licitación " + ddmm(u.fecha) : "";
 }
 
