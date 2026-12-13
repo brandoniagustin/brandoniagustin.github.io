@@ -14,7 +14,7 @@
   header .sub{color:var(--mut);font-size:14px;margin-left:10px}
   header .hora{color:var(--mut);font-size:13px}
   header .hora b{color:var(--txt)}
-  main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:22px 28px}
+  main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:22px 28px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
   .cab{display:flex;align-items:center;gap:10px}
   .cab .ico{font-size:22px;line-height:1}
@@ -80,10 +80,18 @@
     <svg class="spark" id="s-licit" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div class="pie"><small id="p-licit"></small><a class="btn" href="/Licitaciones/">Entrar →</a></div>
   </section>
+
+  <section class="card" id="c-fci">
+    <div class="cab"><span class="ico">💼</span><h2>FCI</h2><span class="est" id="e-fci"><i class="dot"></i><span></span></span></div>
+    <p class="desc">Fondos comunes de inversión (CAFCI)</p>
+    <div class="filas" id="f-fci"><div class="vacio">Cargando…</div></div>
+    <svg class="spark" id="s-fci" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div class="pie"><small id="p-fci"></small><a class="btn" href="/FCI/">Entrar →</a></div>
+  </section>
 </main>
 
 <footer>
-  Elaborado por @brandoniagustin con información pública de BYMA, A3 Mercados, BCRA, Secretaría de Finanzas y CNV. Los datos de mercado tienen unos 20 minutos de demora.
+  Elaborado por @brandoniagustin con información pública de BYMA, A3 Mercados, BCRA, Secretaría de Finanzas, CNV y CAFCI. Los datos de mercado tienen unos 20 minutos de demora.
   La información es de carácter informativo y no constituye una recomendación de inversión.
 </footer>
 
@@ -205,8 +213,30 @@ async function licit(){
   document.getElementById("p-licit").textContent = u ? "Última licitación " + ddmm(u.fecha) : "";
 }
 
+// ---- FCI: patrimonio de la industria y mejor money market en pesos
+async function fci(){
+  const [H, D] = await Promise.all([get("/FCI/data/historia.json"), get("/FCI/data/fondos.json")]);
+  const box = document.getElementById("f-fci");
+  const P = (H && H.puntos) || [];
+  if(!P.length){ box.innerHTML = '<div class="vacio">Sin datos por ahora.</div>'; return; }
+  const p = P[P.length-1], v = p.total_ant ? (p.total/p.total_ant-1)*100 : null;
+  let mm = null;
+  if(D){
+    const k = D.claves, ix = n => k.indexOf(n), dM = Math.max(1, Math.round((new Date(D.fecha)-new Date(D.mes))/864e5));
+    D.filas.forEach(r => { if(r[ix("tipo")]==="Mercado de Dinero" && r[ix("moneda")]==="ARS" && r[ix("pn")]>=1e10 && r[ix("fecha")]===D.fecha && r[ix("var_m")]!=null){
+      const tna = r[ix("var_m")]/100*365/dM*100; if(!mm || tna>mm.tna) mm = {tna, fondo: r[ix("fondo")]}; } });
+  }
+  box.innerHTML =
+    fila("Patrimonio total", "$ " + fmt(p.total/1e12) + " bill.", v==null ? "" : `<span class="${v>=0?"up":"down"}">${v>=0?"+":""}${fmt(v)}%</span>`) +
+    fila("Susc. netas del día", (p.flujo<0?"−":"") + "$ " + fmt(Math.abs(p.flujo)/1e9) + " mil M", "") +
+    (mm ? fila("Mejor money market", fmt(mm.tna) + "% TNA", `<span class="flat" title="${mm.fondo}">${mm.fondo.length>18?mm.fondo.slice(0,17)+"…":mm.fondo}</span>`) : "");
+  spark("fci", P.slice(-60).map(q => q.total));
+  const el = document.getElementById("e-fci"); el.className = "est"; el.querySelector("span").textContent = "Dato diario";
+  document.getElementById("p-fci").textContent = "Datos al " + ddmm(p.fecha);
+}
+
 async function todo(){
-  await Promise.all([dolar(), indices(), spot(), licit()]);
+  await Promise.all([dolar(), indices(), spot(), licit(), fci()]);
   document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
 }
 todo(); setInterval(todo, 120000);
