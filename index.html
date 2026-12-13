@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de mercados · @brandoniagustin</title>
+<style>
+  :root{--bg:#0d1117;--panel:#151b23;--panel2:#1b222c;--line:#2a333f;--txt:#e6edf3;--mut:#8b97a6;--up:#2fbf71;--down:#f0616d;--acc:#d6a84b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 28px 18px;border-bottom:1px solid var(--line)}
+  .tit{display:flex;align-items:baseline;flex-wrap:wrap;gap:0}
+  h1{margin:0;font-size:24px;letter-spacing:.2px}
+  header .sub{color:var(--mut);font-size:14px;margin-left:10px}
+  header .hora{color:var(--mut);font-size:13px}
+  header .hora b{color:var(--txt)}
+  main{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:22px 28px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+  .cab{display:flex;align-items:center;gap:10px}
+  .cab .ico{font-size:22px;line-height:1}
+  .cab h2{margin:0;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--txt)}
+  .cab .est{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--mut)}
+  .est.ab .dot{background:var(--up)} .est.ce .dot{background:var(--down)}
+  .desc{color:var(--mut);font-size:12.5px;margin:-4px 0 0}
+  .filas{display:flex;flex-direction:column;gap:2px}
+  .fila{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid #222a35}
+  .fila:last-child{border-bottom:0}
+  .fila .n{color:var(--mut);font-size:13px}
+  .fila .v{font-size:20px;font-weight:700}
+  .fila .p{font-size:13px;font-weight:600;min-width:72px;text-align:right}
+  .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--mut)}
+  .spark{width:100%;height:56px;display:block}
+  .pie{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+  .pie small{color:var(--mut);font-size:11.5px}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;background:var(--acc);color:#0b1220;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap}
+  .btn:hover{filter:brightness(1.08)}
+  .vacio{color:var(--mut);font-size:13px;padding:10px 0}
+  footer{color:var(--mut);font-size:12px;padding:6px 28px 28px;line-height:1.6}
+  footer a{color:var(--mut)}
+  @media (max-width:1000px){ main{grid-template-columns:1fr;padding:16px} header{padding:18px 16px 14px} header .sub{display:block;margin:4px 0 0} footer{padding:6px 16px 24px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="tit"><h1>Panel de mercados</h1><span class="sub">Dólar, acciones y futuros de Argentina en un solo lugar</span></div>
+  <div class="hora">Actualizado <b id="hora">—</b></div>
+</header>
+
+<main>
+  <section class="card" id="c-dolar">
+    <div class="cab"><span class="ico">💵</span><h2>Dólar MEP, cable y canje</h2><span class="est" id="e-dolar"><i class="dot"></i><span></span></span></div>
+    <p class="desc">Con AL30 en BYMA · último operado a 24 hs</p>
+    <div class="filas" id="f-dolar"><div class="vacio">Cargando…</div></div>
+    <svg class="spark" id="s-dolar" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div class="pie"><small id="p-dolar"></small><a class="btn" href="/dolar-mep-ccl/">Entrar →</a></div>
+  </section>
+
+  <section class="card" id="c-indices">
+    <div class="cab"><span class="ico">📈</span><h2>Merval &amp; Rofex 20</h2><span class="est" id="e-indices"><i class="dot"></i><span></span></span></div>
+    <p class="desc">Índices calculados con el último precio de cada acción</p>
+    <div class="filas" id="f-indices"><div class="vacio">Cargando…</div></div>
+    <svg class="spark" id="s-indices" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div class="pie"><small id="p-indices"></small><a class="btn" href="/Merval-Rofex20/indices/">Entrar →</a></div>
+  </section>
+
+  <section class="card" id="c-spot">
+    <div class="cab"><span class="ico">🏦</span><h2>Spot &amp; Futuros</h2><span class="est" id="e-spot"><i class="dot"></i><span></span></span></div>
+    <p class="desc">Mercado cambiario: A3500, mayorista y curva de futuros de A3</p>
+    <div class="filas" id="f-spot"><div class="vacio">Cargando…</div></div>
+    <svg class="spark" id="s-spot" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div class="pie"><small id="p-spot"></small><a class="btn" href="/Spot-Futuros/">Entrar →</a></div>
+  </section>
+</main>
+
+<footer>
+  Elaborado por @brandoniagustin con información pública de BYMA, A3 Mercados y BCRA. Los datos de mercado tienen unos 20 minutos de demora.
+  La información es de carácter informativo y no constituye una recomendación de inversión.
+</footer>
+
+<script>
+const RAW = "https://raw.githubusercontent.com/brandoniagustin";
+const fmt = (v, d=2) => v==null || isNaN(v) ? "—" : Number(v).toLocaleString("es-AR",{minimumFractionDigits:d, maximumFractionDigits:d});
+const cls = v => v>0.00001 ? "up" : v<-0.00001 ? "down" : "flat";
+const pct = v => v==null || isNaN(v) ? "" : `<span class="${cls(v)}">${v>0.00001?"▲":v<-0.00001?"▼":"■"} ${fmt(Math.abs(v))}%</span>`;
+const pb  = v => v==null || isNaN(v) ? "" : `<span class="${cls(v)}">${v>0.00001?"▲":v<-0.00001?"▼":"■"} ${fmt(Math.abs(v),0)} pb</span>`;
+const fila = (n, v, p) => `<div class="fila"><span class="n">${n}</span><span class="v">${v}</span><span class="p">${p||""}</span></div>`;
+const ddmm = f => f ? f.slice(8,10)+"/"+f.slice(5,7) : "";
+const get = u => fetch(u + (u.includes("?")?"&":"?") + "t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null);
+function hoyAR(){ return new Date().toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}); }
+function zona(tz){
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return {dia:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.weekday), min:(+p.hour%24)*60 + (+p.minute)};
+}
+function estado(id, abierto, hayHoy){
+  const el = document.getElementById("e-"+id), ab = abierto && hayHoy;
+  el.className = "est " + (ab ? "ab" : "ce");
+  el.querySelector("span").textContent = ab ? "Abierto" : "Cerrado";
+}
+function spark(id, v, ref){
+  const svg = document.getElementById("s-"+id);
+  if(!v || v.length < 2){ svg.innerHTML = ""; return; }
+  const W=300, H=56, p=4, vals = ref!=null ? [...v, ref] : v;
+  const mn=Math.min(...vals), mx=Math.max(...vals), r=(mx-mn)||1, Y=y=>p+(H-2*p)*(1-(y-mn)/r);
+  const d = v.map((y,i)=>(i?"L":"M")+(i/(v.length-1)*W).toFixed(1)+" "+Y(y).toFixed(1)).join("");
+  const col = v[v.length-1] >= (ref!=null ? ref : v[0]) ? "var(--up)" : "var(--down)";
+  const base = ref!=null ? `<line x1="0" x2="${W}" y1="${Y(ref).toFixed(1)}" y2="${Y(ref).toFixed(1)}" stroke="#8b97a6" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : "";
+  svg.innerHTML = `${base}<path d="${d}L${W} ${H}L0 ${H}Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`;
+}
+const ar = zona("America/Argentina/Buenos_Aires");
+const habil = ar.dia>=1 && ar.dia<=5;
+
+// ---- Dólar MEP, cable y canje (AL30): cierre diario + evolución de hoy
+async function dolar(){
+  const [serie, hoy] = await Promise.all([get("/dolar-mep-ccl/data/series.json"), get(RAW+"/dolar-mep-ccl/datos/intradia/hoy.json")]);
+  const f = document.getElementById("f-dolar");
+  if(!serie || !serie.length){ f.innerHTML = `<div class="vacio">No se pudieron leer los datos.</div>`; return; }
+  const calc = r => (r && r.al30 && r.al30d && r.al30c) ? {mep:r.al30/r.al30d, ccl:r.al30/r.al30c} : null;
+  const ult = serie[serie.length-1], ant = serie[serie.length-2];
+  let act = calc(ult), prev = calc(ant), fecha = ult.fecha, hora = "cierre", intra = [];
+  // si hay datos de una rueda nueva en el día, se usan los últimos
+  if(hoy && hoy.fecha > ult.fecha){
+    const pts = (hoy.puntos||[]).map(p=>({t:p.t, x:calc(p)})).filter(p=>p.x);
+    if(pts.length){ prev = act; act = pts[pts.length-1].x; fecha = hoy.fecha; hora = pts[pts.length-1].t; intra = pts.map(p=>p.x.mep); }
+  } else if (hoy && hoy.fecha === ult.fecha) {
+    intra = (hoy.puntos||[]).map(p=>calc(p)).filter(Boolean).map(x=>x.mep);
+  }
+  const canje = act.ccl/act.mep - 1, canjeAnt = prev ? prev.ccl/prev.mep - 1 : null;
+  f.innerHTML = fila("Dólar MEP", "$"+fmt(act.mep), prev && pct((act.mep/prev.mep-1)*100))
+              + fila("Dólar cable (CCL)", "$"+fmt(act.ccl), prev && pct((act.ccl/prev.ccl-1)*100))
+              + fila("Canje", fmt(canje*100)+"%", canjeAnt!=null && pb((canje-canjeAnt)*10000));
+  spark("dolar", intra, prev ? prev.mep : null);
+  document.getElementById("p-dolar").textContent = `${hora==="cierre" ? "Cierre del" : "Hoy "+hora+" ·"} ${ddmm(fecha)}${intra.length>1 ? " · gráfico: MEP del día" : ""}`;
+  estado("dolar", habil && ar.min>=10*60+30 && ar.min<18*60, fecha===hoyAR());
+}
+
+// ---- MSCI Merval y Rofex 20
+async function indices(){
+  const L = await get("/Merval-Rofex20/indices/data/latest.json");
+  const f = document.getElementById("f-indices");
+  if(!L || !L.indices){ f.innerHTML = `<div class="vacio">No se pudieron leer los datos.</div>`; return; }
+  const m = L.indices.find(x=>x.clave==="merval"), r = L.indices.find(x=>x.clave==="rofex20");
+  f.innerHTML = (m ? fila("MSCI Merval", fmt(m.valor), pct(m.var_pct)) : "")
+              + (r ? fila("Rofex 20", fmt(r.valor), pct(r.var_pct)) : "")
+              + (L.ccl && L.ccl.valor ? fila("CCL GGAL", "$"+fmt(L.ccl.valor), L.ccl.anterior ? pct((L.ccl.valor/L.ccl.anterior-1)*100) : "") : "");
+  spark("indices", m && (m.serie||[]).map(p=>p[1]).filter(v=>v!=null), m && m.base);
+  document.getElementById("p-indices").textContent = `${L.fecha===hoyAR() ? "Hoy" : "Rueda del "+ddmm(L.fecha)} · datos ${String(L.hora_datos||"").slice(0,5)} · gráfico: Merval del día`;
+  estado("indices", habil && ar.min>=10*60+30 && ar.min<18*60, L.fecha===hoyAR());
+}
+
+// ---- Spot y futuros: A3500, mayorista en vivo y primer futuro
+async function spot(){
+  const [a3500, hist, vivo] = await Promise.all([get("/Spot-Futuros/data/a3500_diario.json"), get("/Spot-Futuros/data/historico.json"), get(RAW+"/Spot-Futuros/vivo/vivo_a3.json")]);
+  const f = document.getElementById("f-spot");
+  if(!a3500 || !a3500.length){ f.innerHTML = `<div class="vacio">No se pudieron leer los datos.</div>`; return; }
+  const a = a3500[a3500.length-1], aAnt = a3500[a3500.length-2];
+  let html = fila("A3500 (BCRA)", "$"+fmt(a.a3500), aAnt ? pct((a.a3500/aAnt.a3500-1)*100) : "");
+  const may = vivo && vivo.filas && vivo.filas.find(x=>x.ticker==="UST$T" && x.plazo==="000" && x.segmento==="Mayorista");
+  if(may && may.ultimo) html += fila(`Mayorista${vivo.fecha===hoyAR() ? "" : " "+ddmm(vivo.fecha)}`, "$"+fmt(may.ultimo), pct(may.variacion));
+  let curva = [];
+  if(hist && hist.length){
+    const fu = hist[hist.length-1].fecha, dia = hist.filter(x=>x.fecha===fu).sort((x,y)=>x.vencimiento.localeCompare(y.vencimiento));
+    const fechas = [...new Set(hist.map(x=>x.fecha))], fa = fechas[fechas.length-2];
+    const c = dia[0];
+    if(c){
+      const cAnt = hist.find(x=>x.fecha===fa && x.contrato===c.contrato);
+      const dias = Math.max(1, Math.round((new Date(c.vencimiento) - new Date(fu))/864e5));
+      const tna = c.spot ? (c.precio/c.spot - 1) * 365/dias * 100 : null;
+      html += fila(`Futuro ${c.contrato.replace("DLR/","")}${tna!=null ? ` <small>· TNA ${fmt(tna,1)}%</small>` : ""}`, "$"+fmt(c.precio, c.precio%1 ? 1 : 0), cAnt ? pct((c.precio/cAnt.precio-1)*100) : "");
+    }
+    curva = dia.map(x=>x.precio);
+    document.getElementById("p-spot").textContent = `A3500 del ${ddmm(a.fecha)} · futuros al ${ddmm(fu)} · gráfico: curva de futuros`;
+  }
+  f.innerHTML = html;
+  spark("spot", curva, null);
+  estado("spot", habil && ar.min>=10*60 && ar.min<15*60, vivo && vivo.fecha===hoyAR());
+}
+
+async function todo(){
+  await Promise.all([dolar(), indices(), spot()]);
+  document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
+}
+todo(); setInterval(todo, 120000);
+</script>
+<script src="/nav.js"></script>
+</body>
+</html>
