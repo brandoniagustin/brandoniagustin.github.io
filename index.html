@@ -31,6 +31,8 @@
   .fila .v{font-size:20px;font-weight:700}
   .fila .p{font-size:13px;font-weight:600;min-width:72px;text-align:right}
   .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--mut)}
+  .subt{margin:8px 0 0;padding-top:6px;border-top:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+  .fila.ch{padding:4px 0}.fila.ch .v{font-size:15px}
   .spark{width:100%;height:56px;display:block}
   .pie{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
   .pie small{color:var(--mut);font-size:11.5px}
@@ -86,7 +88,7 @@
 <main>
   <section class="card" id="c-dolar">
     <div class="cab"><span class="ico">💵</span><h2>Dólar MEP, cable y canje</h2><span class="est" id="e-dolar"><i class="dot"></i><span></span></span></div>
-    <p class="desc">Con AL30 en BYMA · último operado a 24 hs</p>
+    <p class="desc">MEP y cable con AL30 en BYMA (24 hs) · oficial del Banco Nación</p>
     <div class="filas" id="f-dolar"><div class="vacio">Cargando…</div></div>
     <svg class="spark" id="s-dolar" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div class="pie"><small id="p-dolar"></small><a class="btn" href="/dolar-mep-ccl/">Entrar →</a></div>
@@ -102,9 +104,8 @@
 
   <section class="card" id="c-spot">
     <div class="cab"><span class="ico">🏦</span><h2>Spot &amp; Futuros</h2><span class="est" id="e-spot"><i class="dot"></i><span></span></span></div>
-    <p class="desc">Mercado cambiario: A3500, mayorista y curva de futuros de A3</p>
+    <p class="desc">Mercado cambiario: A3500, mayorista, futuros de A3 e intervención del BCRA</p>
     <div class="filas" id="f-spot"><div class="vacio">Cargando…</div></div>
-    <svg class="spark" id="s-spot" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div class="pie"><small id="p-spot"></small><a class="btn" href="/Spot-Futuros/">Entrar →</a></div>
   </section>
 
@@ -112,7 +113,6 @@
     <div class="cab"><span class="ico">🏛️</span><h2>Licitaciones</h2><span class="est" id="e-licit"><i class="dot"></i><span></span></span></div>
     <p class="desc">Tesoro Nacional y obligaciones negociables</p>
     <div class="filas" id="f-licit"><div class="vacio">Cargando…</div></div>
-    <svg class="spark" id="s-licit" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div class="pie"><small id="p-licit"></small><a class="btn" href="/Licitaciones/">Entrar →</a></div>
   </section>
 
@@ -162,9 +162,25 @@ function spark(id, v, ref){
 const ar = zona("America/Argentina/Buenos_Aires");
 const habil = ar.dia>=1 && ar.dia<=5;
 
+// ---- Dólar oficial del Banco Nación (minorista, vendedor) y su cierre anterior
+async function dolarBNA(){
+  try{
+    const a = await fetch("https://dolarapi.com/v1/dolares/oficial", {cache:"no-store"}).then(r=>r.ok?r.json():null);
+    if(!a || !a.venta) return null;
+    const f = (a.fechaActualizacion ? new Date(a.fechaActualizacion) : new Date()).toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"});
+    let ant = null, d = new Date(f+"T12:00:00");
+    for(let i=0; i<7 && ant==null; i++){            // cierre del día hábil anterior
+      d.setDate(d.getDate()-1);
+      const r = await fetch(`https://api.argentinadatos.com/v1/cotizaciones/dolares/oficial/${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}`).catch(()=>null);
+      if(r && r.ok){ const j = await r.json(); if(j && j.venta) ant = j.venta; }
+    }
+    return {compra:a.compra, venta:a.venta, fecha:f, ant};
+  }catch(e){ return null; }
+}
+
 // ---- Dólar MEP, cable y canje (AL30): cierre diario + evolución de hoy
 async function dolar(){
-  const [serie, hoy] = await Promise.all([get("/dolar-mep-ccl/data/series.json"), get(RAW+"/dolar-mep-ccl/datos/intradia/hoy.json")]);
+  const [serie, hoy, bna] = await Promise.all([get("/dolar-mep-ccl/data/series.json"), get(RAW+"/dolar-mep-ccl/datos/intradia/hoy.json"), dolarBNA()]);
   const f = document.getElementById("f-dolar");
   if(!serie || !serie.length){ f.innerHTML = `<div class="vacio">No se pudieron leer los datos.</div>`; return; }
   const calc = r => (r && r.al30 && r.al30d && r.al30c) ? {mep:r.al30/r.al30d, ccl:r.al30/r.al30c} : null;
@@ -180,7 +196,8 @@ async function dolar(){
   const canje = act.ccl/act.mep - 1, canjeAnt = prev ? prev.ccl/prev.mep - 1 : null;
   f.innerHTML = fila("Dólar MEP", "$"+fmt(act.mep), prev && pct((act.mep/prev.mep-1)*100))
               + fila("Dólar cable (CCL)", "$"+fmt(act.ccl), prev && pct((act.ccl/prev.ccl-1)*100))
-              + fila("Canje", fmt(canje*100)+"%", canjeAnt!=null && pb((canje-canjeAnt)*10000));
+              + fila("Canje", fmt(canje*100)+"%", canjeAnt!=null && pb((canje-canjeAnt)*10000))
+              + (bna ? fila(`Dólar BNA <small>· compra $${fmt(bna.compra,0)}</small>`, "$"+fmt(bna.venta), bna.ant ? pct((bna.venta/bna.ant-1)*100) : "") : "");
   spark("dolar", intra, prev ? prev.mep : null);
   document.getElementById("p-dolar").textContent = `${hora==="cierre" ? "Cierre del" : "Hoy "+hora+" ·"} ${ddmm(fecha)}${intra.length>1 ? " · gráfico: MEP del día" : ""}`;
   estado("dolar", habil && ar.min>=10*60+30 && ar.min<18*60, fecha===hoyAR());
@@ -200,16 +217,54 @@ async function indices(){
   estado("indices", habil && ar.min>=10*60+30 && ar.min<18*60, L.fecha===hoyAR());
 }
 
+// ---- BCRA: intervención en el mercado de cambios y reservas brutas
+async function bcra(){
+  let B = await get("/Spot-Futuros/data/bcra.json");
+  if(!B || !B.reservas || !B.reservas.length){
+    // si el bot todavía no guardó el archivo, se lee directo de la API del BCRA
+    const uno = id => fetch(`https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/${id}?desde=${hoyAR().slice(0,4)-1}-12-01&hasta=${hoyAR()}&limit=3000`).then(r=>r.json())
+      .then(j => ((j.results&&j.results[0]&&j.results[0].detalle)||[]).map(x=>[x.fecha.slice(0,10), x.valor==null?0:+x.valor]).sort((a,b)=>a[0]<b[0]?-1:1)).catch(()=>[]);
+    const [r, c] = await Promise.all([uno(1), uno(78)]);
+    B = {reservas:r, compras:c};
+  }
+  // se suma el dato preliminar (difundido por el BCRA y tomado de los diarios) de los días que la serie oficial todavía no tiene
+  const P = B.preliminar||{}, PRE = new Set();
+  const unir = (of, pr, t) => { const u = of.length ? of[of.length-1][0] : ""; return of.concat((pr||[]).filter(x=>x[0]>u).map(x=>{ PRE.add(t+x[0]); return [x[0], x[1]]; })); };
+  const R = unir(B.reservas||[], P.reservas, "r"), C = unir(B.compras||[], P.compras, "c");
+  const pre = k => PRE.has(k) ? ` <small title="Dato difundido por el BCRA; todavía no figura en su serie oficial">· prelim.</small>` : "";
+  if(!R.length) return "";
+  const usd = v => `${v>0?"+":v<0?"−":""}US$ ${fmt(Math.abs(v), Math.abs(v)<100 && v%1 ? 1 : 0)} M`;
+  const col = v => `<span class="${cls(v)}">${usd(v)}</span>`;
+  const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  let h = `<div class="subt">BCRA · mercado de cambios</div>`;
+  if(C.length){
+    const u = C[C.length-1], mes = u[0].slice(0,7), anio = u[0].slice(0,4);
+    const acM = C.filter(x=>x[0].startsWith(mes)).reduce((a,x)=>a+x[1],0), acA = C.filter(x=>x[0].startsWith(anio)).reduce((a,x)=>a+x[1],0);
+    const verbo = u[1]>0 ? "compró" : u[1]<0 ? "vendió" : "sin intervención";
+    h += `<div class="fila ch"><span class="n">Intervención ${ddmm(u[0])} <small>· ${verbo}</small>${pre("c"+u[0])}</span><span class="v">${u[1] ? col(u[1]) : "US$ 0"}</span><span class="p"></span></div>`
+       + `<div class="fila ch"><span class="n">Acumulado ${MESES[+mes.slice(5)-1]}</span><span class="v">${col(acM)}</span><span class="p"></span></div>`
+       + `<div class="fila ch"><span class="n">Acumulado ${anio}</span><span class="v">${col(acA)}</span><span class="p"></span></div>`;
+  }
+  const ur = R[R.length-1], pr = R[R.length-2];
+  const dif = pr ? ur[1]-pr[1] : null;
+  h += `<div class="fila ch"><span class="n">Reservas brutas ${ddmm(ur[0])}${pre("r"+ur[0])}</span><span class="v">US$ ${fmt(ur[1],0)} M</span><span class="p">${dif!=null ? `<span class="${cls(dif)}">${dif>0?"▲":dif<0?"▼":"■"} ${fmt(Math.abs(dif),0)} M</span>` : ""}</span></div>`;
+  return h;
+}
+
 // ---- Spot y futuros: A3500, mayorista en vivo y primer futuro
 async function spot(){
-  const [a3500, hist, vivo] = await Promise.all([get("/Spot-Futuros/data/a3500_diario.json"), get("/Spot-Futuros/data/historico.json"), get(RAW+"/Spot-Futuros/vivo/vivo_a3.json")]);
+  const [a3500, hist, vivo, vol] = await Promise.all([get("/Spot-Futuros/data/a3500_diario.json"), get("/Spot-Futuros/data/historico.json"), get(RAW+"/Spot-Futuros/vivo/vivo_a3.json"), get("/Spot-Futuros/data/volumen_a3.json")]);
   const f = document.getElementById("f-spot");
   if(!a3500 || !a3500.length){ f.innerHTML = `<div class="vacio">No se pudieron leer los datos.</div>`; return; }
   const a = a3500[a3500.length-1], aAnt = a3500[a3500.length-2];
   let html = fila("A3500 (BCRA)", "$"+fmt(a.a3500), aAnt ? pct((a.a3500/aAnt.a3500-1)*100) : "");
   const may = vivo && vivo.filas && vivo.filas.find(x=>x.ticker==="UST$T" && x.plazo==="000" && x.segmento==="Mayorista");
   if(may && may.ultimo) html += fila(`Mayorista${vivo.fecha===hoyAR() ? "" : " "+ddmm(vivo.fecha)}`, "$"+fmt(may.ultimo), pct(may.variacion));
-  let curva = [];
+  // volumen operado en A3: spot (dólar transferencia + MEP, mayorista, todos los plazos) y futuros (todos los contratos DLR)
+  if(vol && vol.length){
+    const tot = r => (Number(r.transferencia)||0) + (Number(r.mep)||0), v1 = vol[vol.length-1], v0 = vol[vol.length-2];
+    html += fila(`Volumen spot ${ddmm(v1.fecha)} <small>· transf. + MEP</small>`, "US$ "+fmt(tot(v1)/1e6,0)+" M", v0 && tot(v0) ? pct((tot(v1)/tot(v0)-1)*100) : "");
+  }
   if(hist && hist.length){
     const fu = hist[hist.length-1].fecha, dia = hist.filter(x=>x.fecha===fu).sort((x,y)=>x.vencimiento.localeCompare(y.vencimiento));
     const fechas = [...new Set(hist.map(x=>x.fecha))], fa = fechas[fechas.length-2];
@@ -220,12 +275,41 @@ async function spot(){
       const tna = c.spot ? (c.precio/c.spot - 1) * 365/dias * 100 : null;
       html += fila(`Futuro ${c.contrato.replace("DLR/","")}${tna!=null ? ` <small>· TNA ${fmt(tna,1)}%</small>` : ""}`, "$"+fmt(c.precio, c.precio%1 ? 1 : 0), cAnt ? pct((c.precio/cAnt.precio-1)*100) : "");
     }
-    curva = dia.map(x=>x.precio);
-    document.getElementById("p-spot").textContent = `A3500 del ${ddmm(a.fecha)} · futuros al ${ddmm(fu)} · gráfico: curva de futuros`;
+    const sv = f => hist.filter(x=>x.fecha===f).reduce((t,x)=>t+(Number(x.volumen)||0),0), vf = sv(fu), vfa = fa ? sv(fa) : 0;
+    if(vf) html += fila(`Volumen futuros ${ddmm(fu)} <small>· contratos</small>`, fmt(vf,0), vfa ? pct((vf/vfa-1)*100) : "");
+    document.getElementById("p-spot").textContent = `A3500 del ${ddmm(a.fecha)} · futuros al ${ddmm(fu)}`;
   }
+  html += await bcra();
   f.innerHTML = html;
-  spark("spot", curva, null);
   estado("spot", habil && ar.min>=10*60 && ar.min<15*60, vivo && vivo.fecha===hoyAR());
+}
+
+// ---- ONs: licitaciones del día, última colocación y monto colocado en el mes (A3)
+function ons(A, hoy){
+  const L = (A && A.licitaciones) || [];
+  if(!L.length) return "";
+  const corto = n => { n = n.replace(/\s+(S\.?A\.?U?\.?|S\.?R\.?L\.?|S\.?A\.?I\.?C\.?A?\.?|SAIC|S\.A\.I\. y C\.F.*)$/i, "").split(/\s+/).map(w => /^(DE|DEL|LA|LAS|LOS|Y|E)$/i.test(w) ? w.toLowerCase() : /^[A-ZÁÉÍÓÚÑ&]{1,4}$/.test(w) ? w : w.charAt(0)+w.slice(1).toLowerCase()).join(" "); return n.length>20 ? n.slice(0,19)+"…" : n; };
+  const usd = m => /USD/.test(m||"");
+  const unicos = arr => { const v = new Set(); return arr.filter(x => { const k = x.emisor+"|"+(x.fin||"").slice(0,10)+"|"+x.adjudicado; if(v.has(k)) return false; v.add(k); return true; }); };
+  const hoyL = L.filter(x => x.estado==="en_curso"), prox = L.filter(x => x.estado==="proxima");
+  const emisHoy = [...new Set(hoyL.map(x=>corto(x.emisor)))];
+  let h = `<div class="subt">Obligaciones negociables</div>`;
+  h += `<div class="fila ch"><span class="n">Licitan hoy${emisHoy.length ? ` <small>· ${emisHoy.slice(0,2).join(", ")}${emisHoy.length>2?"…":""}</small>` : ""}</span><span class="v">${emisHoy.length}</span><span class="p"><span class="flat">${prox.length} próx.</span></span></div>`;
+  const fin = unicos(L.filter(x => x.estado==="finalizada" && x.adjudicado));
+  if(fin.length){
+    const dia = fin.map(x=>(x.fin||x.inicio||"").slice(0,10)).sort().pop();
+    const eq = x => usd(x.moneda) ? x.adjudicado : x.adjudicado/1500;
+    const u = fin.filter(x=>(x.fin||x.inicio||"").startsWith(dia)).sort((a,b)=>eq(b)-eq(a))[0];
+    const monto = usd(u.moneda) ? "US$ "+fmt(u.adjudicado/1e6, u.adjudicado<1e7?1:0)+" M" : "$ "+fmt(u.adjudicado/1e9, 1)+" mil M";
+    const c = u.corte || {};
+    const corte = c.valor==null ? "" : c.tipo==="Precio" ? `precio ${fmt(c.valor*100,2)}` : c.tipo==="Margen" ? `margen ${fmt(c.valor,2)}%` : `${fmt(c.valor,2)}%`;
+    h += `<div class="fila ch"><span class="n">Última colocada ${ddmm(dia)} <small>· ${corto(u.emisor)}</small></span><span class="v">${monto}</span><span class="p"><span class="flat">${corte}</span></span></div>`;
+    const mes = hoy.slice(0,7), MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+    const delMes = fin.filter(x => (x.fin||x.inicio||"").startsWith(mes));
+    const tU = delMes.filter(x=>usd(x.moneda)).reduce((a,x)=>a+x.adjudicado,0), tP = delMes.filter(x=>!usd(x.moneda)).reduce((a,x)=>a+x.adjudicado,0);
+    h += `<div class="fila ch"><span class="n">Colocado en ${MESES[+mes.slice(5)-1]} <small>· ${delMes.length} ONs</small></span><span class="v">US$ ${fmt(tU/1e6,0)} M</span><span class="p"><span class="flat">$ ${fmt(tP/1e9,0)} mil M</span></span></div>`;
+  }
+  return h;
 }
 
 // ---- Licitaciones: próxima y última del Tesoro + suscripciones de ONs abiertas
@@ -240,8 +324,7 @@ async function licit(){
     fila("Próxima licitación", prox ? ddmm(prox.fecha) : "—", prox ? "" : '<span class="flat">sin fecha</span>') +
     (u ? fila("Adjudicado " + ddmm(u.fecha), "$ " + fmt(u.totales.ve_adjudicado/1e6) + " bill.",
               u.totales.cobertura ? `<span class="flat">${fmt(u.totales.cobertura)}x ofert.</span>` : "") : "") +
-    fila("ONs por licitar", String(abiertas), "");
-  spark("licit", res.slice(0, 12).reverse().map(r => r.totales.ve_adjudicado));
+    ons(A, hoy);
   const el = document.getElementById("e-licit");
   el.className = "est " + (prox && prox.fecha===hoy ? "ab" : "");
   el.querySelector("span").textContent = prox && prox.fecha===hoy ? "Licitación hoy" : abiertas ? abiertas + " ONs por licitar" : "";
