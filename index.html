@@ -85,8 +85,8 @@
 </head>
 <body>
 <div class="acab">
-  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Mercado Argy</span><span class="t-m">PANEL DE MERCADOS</span><span class="t-s">DÓLAR · ACCIONES · FUTUROS · TASAS · FCI</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i></div>
-  <div class="acab-der"><span>Actualizado <b id="hora">—</b></span><span>Dólar, acciones, futuros, tasas y FCI de Argentina en un solo lugar</span></div>
+  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Mercado Argy</span><span class="t-m">PANEL DE MERCADOS</span><span class="t-s">DÓLAR · ACCIONES · BONOS · FUTUROS · TASAS · FCI</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i></div>
+  <div class="acab-der"><span>Actualizado <b id="hora">—</b></span><span>Dólar, acciones, bonos, futuros, tasas y FCI de Argentina en un solo lugar</span></div>
 </div>
 
 <main>
@@ -128,6 +128,14 @@
     <div class="pie"><small id="p-tasas"></small><a class="btn" href="/Tasas/">Entrar →</a></div>
   </section>
 
+  <section class="card" id="c-bonos">
+    <div class="cab"><span class="ico">📜</span><h2>Bonos</h2><span class="est" id="e-bonos"><i class="dot"></i><span></span></span></div>
+    <p class="desc">Riesgo país y curva de Globales y Bonares en dólares</p>
+    <div class="filas" id="f-bonos"><div class="vacio">Cargando…</div></div>
+    <svg class="spark" id="s-bonos" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div class="pie"><small id="p-bonos"></small><a class="btn" href="/Bonos/">Entrar →</a></div>
+  </section>
+
   <section class="card" id="c-fci">
     <div class="cab"><span class="ico">💼</span><h2>FCI</h2><span class="est" id="e-fci"><i class="dot"></i><span></span></span></div>
     <p class="desc">Fondos comunes de inversión (CAFCI)</p>
@@ -161,13 +169,13 @@ function estado(id, abierto, hayHoy){
   el.className = "est " + (ab ? "ab" : "ce");
   el.querySelector("span").textContent = ab ? "Abierto" : "Cerrado";
 }
-function spark(id, v, ref){
+function spark(id, v, ref, inv){   // inv: subir es malo (riesgo país)
   const svg = document.getElementById("s-"+id);
   if(!v || v.length < 2){ svg.innerHTML = ""; return; }
   const W=300, H=56, p=4, vals = ref!=null ? [...v, ref] : v;
   const mn=Math.min(...vals), mx=Math.max(...vals), r=(mx-mn)||1, Y=y=>p+(H-2*p)*(1-(y-mn)/r);
   const d = v.map((y,i)=>(i?"L":"M")+(i/(v.length-1)*W).toFixed(1)+" "+Y(y).toFixed(1)).join("");
-  const col = v[v.length-1] >= (ref!=null ? ref : v[0]) ? "var(--up)" : "var(--down)";
+  const sube = v[v.length-1] >= (ref!=null ? ref : v[0]), col = (inv ? !sube : sube) ? "var(--up)" : "var(--down)";
   const base = ref!=null ? `<line x1="0" x2="${W}" y1="${Y(ref).toFixed(1)}" y2="${Y(ref).toFixed(1)}" stroke="var(--mut)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : "";
   svg.innerHTML = `${base}<path d="${d}L${W} ${H}L0 ${H}Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`;
 }
@@ -383,6 +391,69 @@ async function tasas(){
   document.getElementById("p-tasas").textContent = `TNA al ${ddmm(tamar[tamar.length-1][0])} · gráfico: TAMAR`;
 }
 
+// ---- Bonos: riesgo país y TIR de los Globales (precios de BYMA, cálculo con las condiciones de emisión)
+const BONOS_S = {
+  "29": { venc:"2029-07-09", am:[["2025-01-09","2029-07-09",10]], cup:[[null,1]] },
+  "30": { venc:"2030-07-09", am:[["2024-07-09","2024-07-09",4],["2025-01-09","2030-07-09",8]],
+          cup:[[null,0.125],["2021-07-09",0.5],["2023-07-09",0.75],["2027-07-09",1.75]] },
+  "35": { venc:"2035-07-09", am:[["2031-01-09","2035-07-09",10]],
+          cup:[[null,0.125],["2021-07-09",1.125],["2022-07-09",1.5],["2023-07-09",3.625],["2024-07-09",4.125],["2027-07-09",4.75],["2028-07-09",5]] },
+  "38": { venc:"2038-01-09", am:[["2027-07-09","2038-01-09",100/22]],
+          cup:[[null,0.125],["2021-07-09",2],["2022-07-09",3.875],["2023-07-09",4.25],["2024-07-09",5]] },
+  "41": { venc:"2041-07-09", am:[["2028-01-09","2041-07-09",100/28]],
+          cup:[[null,0.125],["2021-07-09",2.5],["2022-07-09",3.5],["2029-07-09",4.875]] },
+  "46": { venc:"2046-07-09", am:[["2025-01-09","2046-07-09",100/44]],
+          cup:[[null,0.125],["2021-07-09",1.125],["2022-07-09",1.5],["2023-07-09",3.625],["2024-07-09",4.125],["2027-07-09",4.375],["2028-07-09",5]] },
+};
+const ESPECIES_S = [["AL29D","29","ar"],["AL30D","30","ar"],["AL35D","35","ar"],["AE38D","38","ar"],["AL41D","41","ar"],
+                  ["GD29D","29","ny"],["GD30D","30","ny"],["GD35D","35","ny"],["GD38D","38","ny"],["GD41D","41","ny"],["GD46D","46","ny"]];
+const fechasPago = (desde, hasta) => { const out=[]; let [y,m]=[+desde.slice(0,4), +desde.slice(5,7)];
+  while(true){ const f=`${y}-${m===1?"01":"07"}-09`; if(f>hasta) break; out.push(f); if(m===1) m=7; else { m=1; y++; } } return out; };
+const tasaCup = (b, f) => { let t=b.cup[0][1]; for(const [d,r] of b.cup) if(d && f>d) t=r; return t; };
+function flujosBono(k, liq){
+  const b=BONOS_S[k], am={};
+  b.am.forEach(([d,h,v]) => fechasPago(d,h).forEach(f => am[f]=(am[f]||0)+v));
+  let res=100, prev="2020-07-09"; const cf=[];
+  for(const f of fechasPago("2021-01-09", b.venc)){
+    const c=tasaCup(b,f)/100*res/2, a=am[f]||0;
+    if(f>liq) cf.push([f, c+a, c, a]); else prev=f;
+    res-=a;
+  }
+  const resid = 100 - Object.entries(am).filter(([f])=>f<=liq).reduce((s,[,v])=>s+v,0);
+  const nx = cf[0], dd = (a,b)=>{ const [y1,m1,d1]=a.split("-").map(Number), [y2,m2,d2]=b.split("-").map(Number); return (y2-y1)*360+(m2-m1)*30+(Math.min(d2,30)-Math.min(d1,30)); };
+  const corrido = nx ? tasaCup(b, nx[0])/100*resid*dd(prev, liq)/360 : 0;
+  return {cf, resid, corrido, prox:nx, cupon:nx?tasaCup(b,nx[0]):null};
+}
+const aniosB = (a,b) => (new Date(b)-new Date(a))/864e5/365;
+function tirBono(k, precio, liq){
+  const {cf, resid, corrido, prox, cupon} = flujosBono(k, liq), sucio = precio + corrido;
+  const pv = r => cf.reduce((s,[f,v]) => s + v/Math.pow(1+r, aniosB(liq,f)), 0);
+  let lo=-0.5, hi=3; for(let i=0;i<120;i++){ const m=(lo+hi)/2; if(pv(m)>sucio) lo=m; else hi=m; }
+  const r=(lo+hi)/2, p=pv(r), mac=cf.reduce((s,[f,v]) => s + aniosB(liq,f)*v/Math.pow(1+r, aniosB(liq,f)), 0)/p;
+  return { tir:r*100, dm:mac/(1+r), resid, corrido, paridad: sucio/(resid+corrido)*100, prox, cupon };
+}
+
+async function bonos(){
+  const box = document.getElementById("f-bonos");
+  const url = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/public-bonds", q = [];
+  const [rp] = await Promise.all([
+    fetch("https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais").then(r=>r.json()).catch(()=>[]),
+    (async () => { for(let pg=1; pg<=4; pg++){ const j = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({excludeZeroPxAndQty:false,T2:false,T1:true,T0:false,page_number:pg})}).then(r=>r.json()).catch(()=>({}));
+      q.push(...(j.data||[])); if(["GD30D","GD35D","GD41D"].every(s=>q.some(x=>x.symbol===s)) || !j.content || pg>=(j.content.page_count||1)) break; } })()
+  ]);
+  const R = (rp||[]).filter(x=>x.valor!=null).map(x=>[x.fecha.slice(0,10), +x.valor]);
+  let h = "";
+  if(R.length){ const u=R[R.length-1], a=R[R.length-2], d=a?u[1]-a[1]:null;
+    h += fila(`Riesgo país <small>· ${ddmm(u[0])}</small>`, fmt(u[1],0)+" pb", d==null ? "" : `<span class="${d<0?"up":d>0?"down":"flat"}">${d>0?"▲":d<0?"▼":"■"} ${fmt(Math.abs(d),0)} pb</span>`); }
+  const liq = (() => { const x=new Date(hoyAR()+"T12:00:00"); do{ x.setDate(x.getDate()+1); } while(x.getDay()===0||x.getDay()===6); return x.toISOString().slice(0,10); })();
+  [["GD30D","30"],["GD35D","35"],["GD41D","41"]].forEach(([s,k]) => { const b=q.find(x=>x.symbol===s); const p=b&&(b.trade||b.closingPrice||b.previousClosingPrice); if(!p) return;
+    const c = tirBono(k, p, liq); h += fila(`TIR ${s.replace(/D$/,"")} <small>· US$ ${fmt(p)}</small>`, fmt(c.tir)+"%", `<span class="flat">dur. ${fmt(c.dm,1)}</span>`); });
+  box.innerHTML = h || '<div class="vacio">No se pudieron leer los datos.</div>';
+  spark("bonos", R.slice(-90).map(x=>x[1]), null, true);
+  const el = document.getElementById("e-bonos"); el.className = "est"; el.querySelector("span").textContent = "BYMA 24 hs";
+  document.getElementById("p-bonos").textContent = "gráfico: riesgo país, últimas 90 ruedas";
+}
+
 // ---- FCI: patrimonio de la industria y mejor money market en pesos
 async function fci(){
   const [H, D] = await Promise.all([get("/FCI/data/historia.json"), get("/FCI/data/fondos.json")]);
@@ -406,7 +477,7 @@ async function fci(){
 }
 
 async function todo(){
-  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), fci()]);
+  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), fci()]);
   document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
 }
 todo(); setInterval(todo, 120000);

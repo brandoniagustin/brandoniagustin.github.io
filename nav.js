@@ -12,6 +12,7 @@
     { ruta: "/Spot-Futuros/",          txt: "Spot & Futuros",   ico: "🏦" },
     { ruta: "/Licitaciones/",          txt: "Licitaciones",     ico: "🏛️" },
     { ruta: "/Tasas/",                 txt: "Tasas",            ico: "📊" },
+    { ruta: "/Bonos/",                 txt: "Bonos",            ico: "📜" },
     { ruta: "/FCI/",                   txt: "FCI",              ico: "💼" }
   ];
   if (document.getElementById("bnav")) return;
