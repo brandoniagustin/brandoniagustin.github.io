@@ -85,8 +85,8 @@
 </head>
 <body>
 <div class="acab">
-  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Mercado Argy</span><span class="t-m">PANEL DE MERCADOS</span><span class="t-s">DÓLAR · ACCIONES · FUTUROS · FCI</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i></div>
-  <div class="acab-der"><span>Actualizado <b id="hora">—</b></span><span>Dólar, acciones, futuros y FCI de Argentina en un solo lugar</span></div>
+  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Mercado Argy</span><span class="t-m">PANEL DE MERCADOS</span><span class="t-s">DÓLAR · ACCIONES · FUTUROS · TASAS · FCI</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i></div>
+  <div class="acab-der"><span>Actualizado <b id="hora">—</b></span><span>Dólar, acciones, futuros, tasas y FCI de Argentina en un solo lugar</span></div>
 </div>
 
 <main>
@@ -118,6 +118,14 @@
     <p class="desc">Tesoro Nacional y obligaciones negociables</p>
     <div class="filas" id="f-licit"><div class="vacio">Cargando…</div></div>
     <div class="pie"><small id="p-licit"></small><a class="btn" href="/Licitaciones/">Entrar →</a></div>
+  </section>
+
+  <section class="card" id="c-tasas">
+    <div class="cab"><span class="ico">📊</span><h2>Tasas</h2><span class="est" id="e-tasas"><i class="dot"></i><span></span></span></div>
+    <p class="desc">Tasas de referencia, plazo fijo, CER y UVA (BCRA)</p>
+    <div class="filas" id="f-tasas"><div class="vacio">Cargando…</div></div>
+    <svg class="spark" id="s-tasas" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div class="pie"><small id="p-tasas"></small><a class="btn" href="/Tasas/">Entrar →</a></div>
   </section>
 
   <section class="card" id="c-fci">
@@ -350,6 +358,28 @@ async function licit(){
   document.getElementById("p-licit").textContent = u ? "Última licitación " + ddmm(u.fecha) : "";
 }
 
+// ---- Tasas: TAMAR, BADLAR, plazo fijo y CER desde la API del BCRA
+async function tasas(){
+  const box = document.getElementById("f-tasas");
+  const d = new Date(); d.setDate(d.getDate()-120);
+  const uno = id => fetch(`https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/${id}?desde=${d.toISOString().slice(0,10)}&hasta=${hoyAR()}&limit=3000`).then(r=>r.json())
+    .then(j => ((j.results&&j.results[0]&&j.results[0].detalle)||[]).filter(x=>x.valor!=null).map(x=>[x.fecha.slice(0,10), +x.valor]).sort((a,b)=>a[0]<b[0]?-1:1)).catch(()=>[]);
+  const [tamar, badlar, pf, cer] = await Promise.all([uno(44), uno(7), uno(1190), uno(30)]);
+  if(!tamar.length){ box.innerHTML = '<div class="vacio">No se pudieron leer los datos del BCRA.</div>'; return; }
+  const pbv = s => { const u=s[s.length-1], a=s[s.length-2]; return a ? pb((u[1]-a[1])*100) : ""; };
+  const tna = (n, s) => s.length ? fila(n, fmt(s[s.length-1][1])+"%", pbv(s)) : "";
+  let h = tna("TAMAR <small>· privados</small>", tamar) + tna("BADLAR <small>· privados</small>", badlar) + tna("Plazo fijo <small>· personas</small>", pf);
+  if(cer.length){
+    const u = cer[cer.length-1], lim = new Date(u[0]); lim.setDate(lim.getDate()-30);
+    const m = cer.filter(x=>x[0]<=lim.toISOString().slice(0,10)).pop();
+    h += fila("CER <small>· var. 30 días</small>", fmt(u[1],4), m ? `<span class="flat">+${fmt((u[1]/m[1]-1)*100)}%</span>` : "");
+  }
+  box.innerHTML = h;
+  spark("tasas", tamar.slice(-60).map(x=>x[1]));
+  const el = document.getElementById("e-tasas"); el.className = "est"; el.querySelector("span").textContent = "Dato diario";
+  document.getElementById("p-tasas").textContent = `TNA al ${ddmm(tamar[tamar.length-1][0])} · gráfico: TAMAR`;
+}
+
 // ---- FCI: patrimonio de la industria y mejor money market en pesos
 async function fci(){
   const [H, D] = await Promise.all([get("/FCI/data/historia.json"), get("/FCI/data/fondos.json")]);
@@ -373,7 +403,7 @@ async function fci(){
 }
 
 async function todo(){
-  await Promise.all([dolar(), indices(), spot(), licit(), fci()]);
+  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), fci()]);
   document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
 }
 todo(); setInterval(todo, 120000);
