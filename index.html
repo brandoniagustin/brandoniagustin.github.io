@@ -82,6 +82,11 @@
 @media (max-width:1000px){ .acab{padding:8px 16px 6px} .acab-h .t-m{font-size:22px} .acab-h .t-s{font-size:11px;letter-spacing:.35em} .acab-h .t-k{font-size:14px} .acab-bandera{margin-top:5px}
   .acab-der{position:static;transform:none;align-items:center;text-align:center;margin-top:6px} }
 </style>
+<style id="panel-titulo">
+/* el subtítulo del Panel es largo: con menos de 1400 px el "Actualizado" pasa abajo del título para no pisarlo */
+.acab-h .t-s{letter-spacing:.38em}
+@media (max-width:1400px){ .acab-der{position:static;transform:none;align-items:center;text-align:center;margin-top:6px} }
+</style>
 </head>
 <body>
 <div class="acab">
