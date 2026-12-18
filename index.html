@@ -33,6 +33,10 @@
   .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--mut)}
   .subt{margin:8px 0 0;padding-top:6px;border-top:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
   .fila.ch{padding:4px 0}.fila.ch .v{font-size:15px}
+  .mov{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin-top:2px}
+  .mov h4{margin:2px 0 2px;font-size:11px;font-weight:600;color:var(--mut)}
+  .mov div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--row);font-size:13.5px}
+  .mov div:last-child{border-bottom:0} .mov b{font-weight:700}
   .spark{width:100%;height:56px;display:block}
   .pie{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
   .pie small{color:var(--mut);font-size:11.5px}
@@ -203,6 +207,17 @@ async function dolar(){
   estado("dolar", habil && ar.min>=10*60+30 && ar.min<18*60, fecha===hoyAR());
 }
 
+// ---- las 5 acciones que más suben y las 5 que más bajan en la rueda (componentes del Merval y del Rofex 20)
+function movidas(L){
+  const m = new Map();
+  (L.indices||[]).forEach(ix => (ix.componentes||[]).forEach(c => { if(c.var_pct!=null && c.ultimo) m.set(c.ticker, c.var_pct); }));
+  const t = [...m.entries()].sort((a,b)=>b[1]-a[1]);
+  if(t.length < 10) return "";
+  const lin = ([k,v]) => `<div><b>${k}</b>${pct(v)}</div>`;
+  return `<div class="subt">Acciones de la rueda</div><div class="mov"><section><h4>Más suben</h4>${t.slice(0,5).map(lin).join("")}</section>`
+       + `<section><h4>Más bajan</h4>${t.slice(-5).reverse().map(lin).join("")}</section></div>`;
+}
+
 // ---- MSCI Merval y Rofex 20
 async function indices(){
   const L = await get("/Merval-Rofex20/indices/data/latest.json");
@@ -211,7 +226,8 @@ async function indices(){
   const m = L.indices.find(x=>x.clave==="merval"), r = L.indices.find(x=>x.clave==="rofex20");
   f.innerHTML = (m ? fila("MSCI Merval", fmt(m.valor), pct(m.var_pct)) : "")
               + (r ? fila("Rofex 20", fmt(r.valor), pct(r.var_pct)) : "")
-              + (L.ccl && L.ccl.valor ? fila("CCL GGAL", "$"+fmt(L.ccl.valor), L.ccl.anterior ? pct((L.ccl.valor/L.ccl.anterior-1)*100) : "") : "");
+              + (L.ccl && L.ccl.valor ? fila("CCL GGAL", "$"+fmt(L.ccl.valor), L.ccl.anterior ? pct((L.ccl.valor/L.ccl.anterior-1)*100) : "") : "")
+              + movidas(L);
   spark("indices", m && (m.serie||[]).map(p=>p[1]).filter(v=>v!=null), m && m.base);
   document.getElementById("p-indices").textContent = `${L.fecha===hoyAR() ? "Hoy" : "Rueda del "+ddmm(L.fecha)} · datos ${String(L.hora_datos||"").slice(0,5)} · gráfico: Merval del día`;
   estado("indices", habil && ar.min>=10*60+30 && ar.min<18*60, L.fecha===hoyAR());
@@ -263,7 +279,10 @@ async function spot(){
   // volumen operado en A3: spot (dólar transferencia + MEP, mayorista, todos los plazos) y futuros (todos los contratos DLR)
   if(vol && vol.length){
     const tot = r => (Number(r.transferencia)||0) + (Number(r.mep)||0), v1 = vol[vol.length-1], v0 = vol[vol.length-2];
-    html += fila(`Volumen spot ${ddmm(v1.fecha)} <small>· transf. + MEP</small>`, "US$ "+fmt(tot(v1)/1e6,0)+" M", v0 && tot(v0) ? pct((tot(v1)/tot(v0)-1)*100) : "");
+    // durante la rueda el volumen de hoy es parcial: no se compara contra el día anterior completo
+    const parcial = v1.fecha===hoyAR() && ar.min < 17*60;
+    html += fila(`Volumen spot ${parcial ? "hoy" : ddmm(v1.fecha)} <small>· transf. + MEP${parcial ? " · parcial" : ""}</small>`, "US$ "+fmt(tot(v1)/1e6,0)+" M",
+                 parcial ? '<span class="flat">en curso</span>' : v0 && tot(v0) ? pct((tot(v1)/tot(v0)-1)*100) : "");
   }
   if(hist && hist.length){
     const fu = hist[hist.length-1].fecha, dia = hist.filter(x=>x.fecha===fu).sort((x,y)=>x.vencimiento.localeCompare(y.vencimiento));
