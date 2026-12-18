@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>(function(){var t="noche";try{t=localStorage.getItem("tema")||"noche"}catch(e){}var r=document.documentElement;r.setAttribute("data-tema",t);r.setAttribute("data-theme",t==="dia"?"light":"dark")})()</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel de mercados · @brandoniagustin</title>
@@ -24,7 +25,7 @@
   .est.ab .dot{background:var(--up)} .est.ce .dot{background:var(--down)}
   .desc{color:var(--mut);font-size:12.5px;margin:-4px 0 0}
   .filas{display:flex;flex-direction:column;gap:2px}
-  .fila{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid #222a35}
+  .fila{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--row)}
   .fila:last-child{border-bottom:0}
   .fila .n{color:var(--mut);font-size:13px}
   .fila .v{font-size:20px;font-weight:700}
@@ -40,6 +41,17 @@
   footer a{color:var(--mut)}
   @media (max-width:1300px){ main{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:1000px){ main{grid-template-columns:1fr;padding:16px} header{padding:18px 16px 14px} header .sub{display:block;margin:4px 0 0} footer{padding:6px 16px 24px} }
+</style>
+<style id="tema-dia-noche">
+:root{--line2:#3a4656;--row:#212935;--hover:#18202a;--track:#1f2731;--deep:#111720;--hi:#fff;--txt2:#c9d1d9;--tip:#0d1117f2;--soft:#ffffff0d;--chip:#232b36;
+ --tint-up:#1f3a2b;--tint-down:#3a1f24;--tint-usd:#123a3c;--tint-dl:#3a3018;--t-gold:#e9cf98;--t-up2:#5fd395;--t-blue2:#8fb0f5;--t-red2:#e58b89;color-scheme:dark}
+:root[data-tema=dia]{--bg:#f4f6f9;--panel:#ffffff;--panel2:#eef1f5;--line:#d9dee5;--txt:#1b2129;--mut:#5d6878;--up:#15803d;--down:#c62f3a;--acc:#b7861b;
+ --line2:#c3cad3;--row:#e6e9ee;--hover:#f0f3f7;--track:#e4e8ee;--deep:#f7f9fb;--hi:#0f1720;--txt2:#38424f;--tip:#fffffff5;--soft:#0000000a;--chip:#e9edf2;
+ --tint-up:#dcf3e4;--tint-down:#fbe1e3;--tint-usd:#d8f1f2;--tint-dl:#f6ecd2;--t-gold:#8a6414;--t-up2:#15803d;--t-blue2:#2f5fd0;--t-red2:#b4232f;color-scheme:light}
+:root[data-tema=dia] body{background:var(--bg);color:var(--txt)}
+:root[data-tema=dia] [style*="box-shadow"],:root[data-tema=dia] .tip{box-shadow:0 6px 24px rgba(20,30,45,.14)!important}
+[stroke="var(--line2)"]{stroke:var(--line2)}[stroke="var(--mut)"]{stroke:var(--mut)}[stroke="var(--row)"]{stroke:var(--row)}
+
 </style>
 </head>
 <body>
@@ -121,7 +133,7 @@ function spark(id, v, ref){
   const mn=Math.min(...vals), mx=Math.max(...vals), r=(mx-mn)||1, Y=y=>p+(H-2*p)*(1-(y-mn)/r);
   const d = v.map((y,i)=>(i?"L":"M")+(i/(v.length-1)*W).toFixed(1)+" "+Y(y).toFixed(1)).join("");
   const col = v[v.length-1] >= (ref!=null ? ref : v[0]) ? "var(--up)" : "var(--down)";
-  const base = ref!=null ? `<line x1="0" x2="${W}" y1="${Y(ref).toFixed(1)}" y2="${Y(ref).toFixed(1)}" stroke="#8b97a6" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : "";
+  const base = ref!=null ? `<line x1="0" x2="${W}" y1="${Y(ref).toFixed(1)}" y2="${Y(ref).toFixed(1)}" stroke="var(--mut)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : "";
   svg.innerHTML = `${base}<path d="${d}L${W} ${H}L0 ${H}Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`;
 }
 const ar = zona("America/Argentina/Buenos_Aires");
