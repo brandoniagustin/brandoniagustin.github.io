@@ -33,6 +33,8 @@
   .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--mut)}
   .subt{margin:8px 0 0;padding-top:6px;border-top:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
   .fila.ch{padding:4px 0}.fila.ch .v{font-size:15px}
+  #f-podcast audio{width:100%;margin-top:6px}
+  #f-podcast .tit{font-weight:700;font-size:15px}
   .mov{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin-top:2px}
   .mov h4{margin:2px 0 2px;font-size:11px;font-weight:600;color:var(--mut)}
   .mov div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--row);font-size:13.5px}
@@ -139,6 +141,13 @@
     <div class="filas" id="f-bonos"><div class="vacio">Cargando…</div></div>
     <svg class="spark" id="s-bonos" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div class="pie"><small id="p-bonos"></small><a class="btn" href="/Bonos/">Entrar →</a></div>
+  </section>
+
+  <section class="card" id="c-podcast">
+    <div class="cab"><span class="ico">🎙️</span><h2>Podcast</h2><span class="est" id="e-podcast"><i class="dot"></i><span></span></span></div>
+    <p class="desc">El cierre del día en 3 minutos, todos los días hábiles a las 19:30</p>
+    <div class="filas" id="f-podcast"><div class="vacio">Cargando…</div></div>
+    <div class="pie"><small id="p-podcast"></small><a class="btn" href="/Podcast/">Entrar →</a></div>
   </section>
 
   <section class="card" id="c-fci">
@@ -459,6 +468,18 @@ async function bonos(){
   document.getElementById("p-bonos").textContent = "gráfico: riesgo país, últimas 90 ruedas";
 }
 
+// ---- Podcast: último episodio
+async function podcast(){
+  const box = document.getElementById("f-podcast");
+  const E = await get("/Podcast/episodios.json");
+  if(!E || !E.length){ box.innerHTML = '<div class="vacio">El primer episodio sale el próximo día hábil a las 19:30.</div>'; return; }
+  const u = E[0], mmss = s => Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
+  box.innerHTML = `<div class="tit">${u.titulo}</div><small class="flat">${mmss(u.duracion)} · voz generada por IA</small>
+    <audio controls preload="none" src="/Podcast/${u.archivo}"></audio>`;
+  const el = document.getElementById("e-podcast"); el.className = "est" + (u.fecha===hoyAR() ? " ab" : ""); el.querySelector("span").textContent = u.fecha===hoyAR() ? "Nuevo" : "";
+  document.getElementById("p-podcast").textContent = "Episodio del " + ddmm(u.fecha);
+}
+
 // ---- FCI: patrimonio de la industria y mejor money market en pesos
 async function fci(){
   const [H, D] = await Promise.all([get("/FCI/data/historia.json"), get("/FCI/data/fondos.json")]);
@@ -482,7 +503,7 @@ async function fci(){
 }
 
 async function todo(){
-  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), fci()]);
+  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), podcast(), fci()]);
   document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
 }
 todo(); setInterval(todo, 120000);
