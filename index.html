@@ -35,6 +35,12 @@
   .fila.ch{padding:4px 0}.fila.ch .v{font-size:15px}
   #f-podcast audio{width:100%;margin-top:6px}
   #f-podcast .tit{font-weight:700;font-size:15px}
+  .tir2{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:2px 14px;align-items:baseline;margin-top:4px}
+  .tir2 .h{font-size:11px;color:var(--mut);text-align:right} .tir2 .y{color:var(--mut);font-size:13px}
+  .tir2 > span{text-align:right;padding:4px 0;border-bottom:1px solid var(--row)} .tir2 > span:nth-child(-n+4){border-bottom:0;padding:0}
+  .tir2 b{font-size:17px;font-weight:700;display:block} .tir2 small{color:var(--mut);font-size:11px} .tir2 .y{text-align:left}
+  #f-podcast .ep{display:flex;gap:14px;align-items:center}
+  #f-podcast .ep img{width:130px;height:130px;border-radius:10px;flex:none;object-fit:cover;box-shadow:0 2px 10px rgba(0,0,0,.35)}
   .mov{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin-top:2px}
   .mov h4{margin:2px 0 2px;font-size:11px;font-weight:600;color:var(--mut)}
   .mov div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--row);font-size:13.5px}
@@ -460,15 +466,21 @@ async function bonos(){
   const [rp] = await Promise.all([
     fetch("https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais").then(r=>r.json()).catch(()=>[]),
     (async () => { for(let pg=1; pg<=4; pg++){ const j = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({excludeZeroPxAndQty:false,T2:false,T1:true,T0:false,page_number:pg})}).then(r=>r.json()).catch(()=>({}));
-      q.push(...(j.data||[])); if(["GD30D","GD35D","GD41D"].every(s=>q.some(x=>x.symbol===s)) || !j.content || pg>=(j.content.page_count||1)) break; } })()
+      q.push(...(j.data||[])); if(["GD30D","GD35D","GD41D","AL30D","AL35D","AL41D"].every(s=>q.some(x=>x.symbol===s)) || !j.content || pg>=(j.content.page_count||1)) break; } })()
   ]);
   const R = (rp||[]).filter(x=>x.valor!=null).map(x=>[x.fecha.slice(0,10), +x.valor]);
   let h = "";
   if(R.length){ const u=R[R.length-1], a=R[R.length-2], d=a?u[1]-a[1]:null;
     h += fila(`Riesgo país <small>· ${ddmm(u[0])}</small>`, fmt(u[1],0)+" pb", d==null ? "" : `<span class="${d<0?"up":d>0?"down":"flat"}">${d>0?"▲":d<0?"▼":"■"} ${fmt(Math.abs(d),0)} pb</span>`); }
   const liq = (() => { const x=new Date(hoyAR()+"T12:00:00"); do{ x.setDate(x.getDate()+1); } while(x.getDay()===0||x.getDay()===6); return x.toISOString().slice(0,10); })();
-  [["GD30D","30"],["GD35D","35"],["GD41D","41"]].forEach(([s,k]) => { const b=q.find(x=>x.symbol===s); const p=b&&(b.trade||b.closingPrice||b.previousClosingPrice); if(!p) return;
-    const c = tirBono(k, p, liq); h += fila(`TIR ${s.replace(/D$/,"")} <small>· US$ ${fmt(p)}</small>`, fmt(c.tir)+"%", `<span class="flat">dur. ${fmt(c.dm,1)}</span>`); });
+  // TIR de Globales (ley NY) y Bonares (ley argentina) del mismo vencimiento, lado a lado
+  const tir = s => { const b=q.find(x=>x.symbol===s); const p=b&&(b.trade||b.closingPrice||b.previousClosingPrice); return p ? {p, ...tirBono(s.slice(2,4), p, liq)} : null; };
+  const celda = c => c ? `<b>${fmt(c.tir)}%</b><small>US$ ${fmt(c.p)}</small>` : '<b class="flat">—</b><small>&nbsp;</small>';
+  let t = '<div class="subt">TIR · ley Nueva York y ley argentina</div><div class="tir2"><span></span><span class="h">Global (NY)</span><span class="h">Bonar (Arg)</span><span class="h">Brecha</span>';
+  ["30","35","41"].forEach(k => { const g=tir("GD"+k+"D"), a=tir("AL"+k+"D"); if(!g && !a) return;
+    const br = g&&a ? `<span class="flat">${fmt((a.tir-g.tir)*100,0)} pb</span>` : '<span class="flat">—</span>';
+    t += `<span class="y">20${k}</span><span>${celda(g)}</span><span>${celda(a)}</span><span>${br}</span>`; });
+  h += t + '</div>';
   box.innerHTML = h || '<div class="vacio">No se pudieron leer los datos.</div>';
   spark("bonos", R.slice(-90).map(x=>x[1]), null, true);
   const el = document.getElementById("e-bonos"); el.className = "est"; el.querySelector("span").textContent = "BYMA 24 hs";
@@ -508,7 +520,7 @@ async function podcast(){
   const E = await get("/Podcast/episodios.json");
   if(!E || !E.length){ box.innerHTML = '<div class="vacio">El primer episodio sale el próximo día hábil a las 19:30.</div>'; return; }
   const u = E[0], mmss = s => Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
-  box.innerHTML = `<div class="tit">${u.titulo}</div><small class="flat">${mmss(u.duracion)} · voz generada por IA</small>
+  box.innerHTML = `<div class="ep"><img src="/Podcast/portada.jpg" alt="Mercado Contado" onerror="this.remove()"><div><div class="tit">${u.titulo}</div><small class="flat">${mmss(u.duracion)} · voz generada por IA</small></div></div>
     <audio controls preload="none" src="/Podcast/${u.archivo}"></audio>`;
   const el = document.getElementById("e-podcast"); el.className = "est" + (u.fecha===hoyAR() ? " ab" : ""); el.querySelector("span").textContent = u.fecha===hoyAR() ? "Nuevo" : "";
   document.getElementById("p-podcast").textContent = "Episodio del " + ddmm(u.fecha);
