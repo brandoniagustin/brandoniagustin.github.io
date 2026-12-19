@@ -17,10 +17,10 @@
   header .hora b{color:var(--txt)}
   main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:22px 28px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-  .cab{display:flex;align-items:center;gap:10px}
+  .cab{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;min-height:26px}
   .cab .ico{font-size:22px;line-height:1}
   .cab h2{margin:0;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--txt)}
-  .cab .est{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);white-space:nowrap}
+  .cab .est{position:absolute;right:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);white-space:nowrap}
   .dot{width:7px;height:7px;border-radius:50%;background:var(--mut)}
   .est.ab .dot{background:var(--up)} .est.ce .dot{background:var(--down)}
   .desc{color:var(--mut);font-size:12.5px;margin:-4px 0 0}
@@ -38,19 +38,15 @@
   .top5 div{display:flex;align-items:baseline;gap:10px;padding:5px 0;border-bottom:1px solid var(--row);font-size:13.5px} .top5 div:last-child{border-bottom:0}
   .top5 .pos{color:var(--mut);font-size:12px;width:12px} .top5 .nom{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .top5 b{font-weight:700}
   .fila.rp{padding:9px 0 11px} .fila.rp .n{font-size:15px;font-weight:700;color:var(--txt)} .fila.rp .v{font-size:30px;font-weight:800} .fila.rp .p{font-size:14px}
-  main{grid-auto-flow:row dense}
-  .card.doble{grid-column:span 2}
-  .bon2{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;flex:1}
-  .bon2>div{display:flex;flex-direction:column;min-width:0}
-  .bon2 .ars{border-left:1px solid var(--line);padding-left:24px}
-  .curva-ars{width:100%;height:auto;margin-top:8px}
-  .ley-ars{display:flex;gap:14px;font-size:11.5px;color:var(--mut);margin-top:2px} .ley-ars i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
-  @media (max-width:1000px){ .card.doble{grid-column:auto} .bon2{grid-template-columns:1fr} .bon2 .ars{border-left:0;padding-left:0;margin-top:10px} }
+  /* Bonos más compacta: TIR y precio en la misma línea, filas más bajas */
+  #c-bonos .fila{padding:5px 0} #c-bonos .fila .v{font-size:18px} #c-bonos .fila.rp{padding:6px 0 8px} #c-bonos .fila.rp .v{font-size:28px}
+  #c-bonos .subt{margin-top:6px}
+  #c-podcast{align-self:start}
   .tir2{display:grid;grid-template-columns:auto 1fr 1fr auto;column-gap:14px;align-items:stretch;margin-top:4px}
-  .tir2 > span{display:flex;flex-direction:column;justify-content:center;align-items:flex-end}
+  .tir2 > span{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px}
   .tir2 .h{font-size:11px;color:var(--mut);text-align:right} .tir2 .y{color:var(--mut);font-size:13px}
   .tir2 > span{text-align:right;padding:5px 0;border-bottom:1px solid var(--row)} .tir2 > span:nth-child(-n+4){border-bottom:0;padding:0 0 2px;justify-content:flex-end}
-  .tir2 b{font-size:17px;font-weight:700;display:block} .tir2 small{color:var(--mut);font-size:11px} .tir2 .y{text-align:left;align-items:flex-start}
+  .tir2 b{font-size:15.5px;font-weight:700} .tir2 small{color:var(--mut);font-size:11px} .tir2 .y{text-align:left;justify-content:flex-start}
   #f-podcast .ep{display:flex;gap:14px;align-items:center}
   #f-podcast .ep img{width:130px;height:130px;border-radius:10px;flex:none;object-fit:cover;box-shadow:0 2px 10px rgba(0,0,0,.35)}
   .mov{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin-top:2px}
@@ -127,7 +123,6 @@
     <div class="cab"><span class="ico">📈</span><h2>Merval &amp; Rofex 20</h2><span class="est" id="e-indices"><i class="dot"></i><span></span></span></div>
     <p class="desc">Índices calculados con el último precio de cada acción</p>
     <div class="filas" id="f-indices"><div class="vacio">Cargando…</div></div>
-    <svg class="spark" id="s-indices" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div class="pie"><small id="p-indices"></small><a class="btn" href="/Merval-Rofex20/indices/">Entrar →</a></div>
   </section>
 
@@ -136,18 +131,6 @@
     <p class="desc">Mercado cambiario: A3500, mayorista, futuros de A3 e intervención del BCRA</p>
     <div class="filas" id="f-spot"><div class="vacio">Cargando…</div></div>
     <div class="pie"><small id="p-spot"></small><a class="btn" href="/Spot-Futuros/">Entrar →</a></div>
-  </section>
-
-  <section class="card doble" id="c-bonos">
-    <div class="cab"><span class="ico">📜</span><h2>Bonos</h2><span class="est" id="e-bonos"><i class="dot"></i><span></span></span></div>
-    <p class="desc">Riesgo país, Globales y Bonares en dólares, y curva en pesos (tasa fija y CER)</p>
-    <div class="bon2">
-      <div><div class="filas" id="f-bonos"><div class="vacio">Cargando…</div></div>
-        <svg class="spark" id="s-bonos" viewBox="0 0 300 56" preserveAspectRatio="none"></svg></div>
-      <div class="ars"><div class="filas" id="f-bonos-ars"><div class="vacio">Cargando curva en pesos…</div></div>
-        <svg class="curva-ars" id="g-bonos-ars" viewBox="0 0 460 170"></svg></div>
-    </div>
-    <div class="pie"><small id="p-bonos"></small><a class="btn" href="/Bonos/">Entrar →</a></div>
   </section>
 
   <section class="card" id="c-licit">
@@ -165,6 +148,14 @@
     <div class="pie"><small id="p-tasas"></small><a class="btn" href="/Tasas/">Entrar →</a></div>
   </section>
 
+  <section class="card" id="c-bonos">
+    <div class="cab"><span class="ico">📜</span><h2>Bonos</h2><span class="est" id="e-bonos"><i class="dot"></i><span></span></span></div>
+    <p class="desc">Riesgo país, Globales y Bonares en dólares, y curva en pesos</p>
+    <div class="filas" id="f-bonos"><div class="vacio">Cargando…</div></div>
+    <div class="filas" id="f-bonos-ars"></div>
+    <div class="pie"><small id="p-bonos"></small><a class="btn" href="/Bonos/">Entrar →</a></div>
+  </section>
+
   <section class="card" id="c-cedears">
     <div class="cab"><span class="ico">🌎</span><h2>CEDEARs</h2><span class="est" id="e-cedears"><i class="dot"></i><span></span></span></div>
     <p class="desc">Acciones y ETFs del exterior: CCL implícito y movidas de la rueda</p>
@@ -172,18 +163,18 @@
     <div class="pie"><small id="p-cedears"></small><a class="btn" href="/CEDEARS/">Entrar →</a></div>
   </section>
 
-  <section class="card" id="c-podcast">
-    <div class="cab"><span class="ico">🎙️</span><h2>Podcast</h2><span class="est" id="e-podcast"><i class="dot"></i><span></span></span></div>
-    <p class="desc">El cierre del día en 3 minutos, todos los días hábiles a las 19:30</p>
-    <div class="filas" id="f-podcast"><div class="vacio">Cargando…</div></div>
-    <div class="pie"><small id="p-podcast"></small><a class="btn" href="/Podcast/">Entrar →</a></div>
-  </section>
-
   <section class="card" id="c-fci">
     <div class="cab"><span class="ico">💼</span><h2>FCI</h2><span class="est" id="e-fci"><i class="dot"></i><span></span></span></div>
     <p class="desc">Fondos comunes de inversión (CAFCI)</p>
     <div class="filas" id="f-fci"><div class="vacio">Cargando…</div></div>
     <div class="pie"><small id="p-fci"></small><a class="btn" href="/FCI/">Entrar →</a></div>
+  </section>
+
+  <section class="card" id="c-podcast">
+    <div class="cab"><span class="ico">🎙️</span><h2>Podcast</h2><span class="est" id="e-podcast"><i class="dot"></i><span></span></span></div>
+    <p class="desc">El cierre del día en 3 minutos, todos los días hábiles a las 19:30</p>
+    <div class="filas" id="f-podcast"><div class="vacio">Cargando…</div></div>
+    <div class="pie"><small id="p-podcast"></small><a class="btn" href="/Podcast/">Entrar →</a></div>
   </section>
 </main>
 
@@ -299,8 +290,7 @@ async function indices(){
               + (r ? fila("Rofex 20", fmt(r.valor), pct(r.var_pct)) : "")
               + (V ? fila(`Volumen operado <small>· acciones en $</small>`, "$ "+fmt(V.total/1e9,1)+" mil M", `<span class="flat" title="Panel líder">líder ${fmt(V.lider/1e9,1)} mil M</span>`) : "")
               + movidas(L);
-  spark("indices", m && (m.serie||[]).map(p=>p[1]).filter(v=>v!=null), m && m.base);
-  document.getElementById("p-indices").textContent = `${L.fecha===hoyAR() ? "Hoy" : "Rueda del "+ddmm(L.fecha)} · datos ${String(L.hora_datos||"").slice(0,5)} · gráfico: Merval del día`;
+  document.getElementById("p-indices").textContent = `${L.fecha===hoyAR() ? "Hoy" : "Rueda del "+ddmm(L.fecha)} · datos ${String(L.hora_datos||"").slice(0,5)}`;
   estado("indices", habil && ar.min>=10*60+30 && ar.min<18*60, L.fecha===hoyAR());
 }
 
@@ -507,9 +497,8 @@ async function bonos(){
     t += `<span class="y">20${k}</span><span>${celda(g)}</span><span>${celda(a)}</span><span>${br}</span>`; });
   h += t + '</div>';
   box.innerHTML = h || '<div class="vacio">No se pudieron leer los datos.</div>';
-  spark("bonos", R.slice(-90).map(x=>x[1]), null, true);
   const el = document.getElementById("e-bonos"); el.className = "est"; el.querySelector("span").textContent = "BYMA 24 hs";
-  document.getElementById("p-bonos").textContent = "gráfico: riesgo país, últimas 90 ruedas";
+  document.getElementById("p-bonos").textContent = "Precios BYMA a 24 hs";
 }
 
 // ---- CEDEARs: CCL y MEP implícitos (mediana de los líquidos) y top 5 que suben y bajan
@@ -582,27 +571,15 @@ async function bonosPesos(){
 function ajusteLn(P){ const n=P.length; if(n<2) return null; const X=P.map(p=>Math.log(p.dias)), Y=P.map(p=>p.v), mx=X.reduce((a,b)=>a+b)/n, my=Y.reduce((a,b)=>a+b)/n, sxx=X.reduce((s,x)=>s+(x-mx)**2,0);
   if(!sxx) return null; const b=X.reduce((s,x,i)=>s+(x-mx)*(Y[i]-my),0)/sxx; return d => my + b*(Math.log(d)-mx); }
 function pintarArs(){
-  const R=ARS_PANEL, box=document.getElementById("f-bonos-ars"), svg=document.getElementById("g-bonos-ars");
-  if(!R.tf.length && !R.cer.length){ box.innerHTML='<div class="vacio">No se pudieron leer los precios en pesos.</div>'; svg.innerHTML=""; return; }
+  const R=ARS_PANEL, box=document.getElementById("f-bonos-ars");
+  if(!R.tf.length && !R.cer.length){ box.innerHTML=""; return; }
   const ftf=ajusteLn(R.tf), fcer=ajusteLn(R.cer), c=R.tf[0];
   const be = d => ftf&&fcer ? ((1+ftf(d)/100)/(1+fcer(d)/100)-1)*100 : null, b12=be(365);
-  box.innerHTML = '<div class="subt" style="margin-top:0;border-top:0;padding-top:0">Curva en pesos</div>'
+  box.innerHTML = '<div class="subt">Curva en pesos</div>'
     + (c ? fila(`Tasa fija corta <small>· ${c.s}, ${c.dias} días</small>`, fmt(c.v)+"%", `<span class="flat">TEM ${fmt(c.tem)}%</span>`) : "")
     + (ftf ? fila(`Tasa fija a 1 año <small>· TIREA</small>`, fmt(ftf(365))+"%", `<span class="flat">LECAP/BONCAP</span>`) : "")
     + (fcer ? fila(`CER a 1 año <small>· TIR real</small>`, fmt(fcer(365))+"%", `<span class="flat">LECER/BONCER</span>`) : "")
     + (b12!=null ? fila(`Inflación implícita <small>· 12 meses</small>`, fmt(b12)+"%", `<span class="flat">${fmt((Math.pow(1+b12/100,1/12)-1)*100)}% mensual</span>`) : "");
-  // mini gráfico: las dos curvas contra días al vencimiento
-  const W=460,H=170,pl=34,pr=8,pt=8,pb=22, todos=[...R.tf,...R.cer], xs=todos.map(p=>p.dias), ys=todos.map(p=>p.v);
-  const x1=Math.ceil((Math.max(...xs)+30)/180)*180, y0=Math.floor(Math.min(...ys)/5)*5-0, y1=Math.ceil(Math.max(...ys)/5)*5;
-  const X=v=>pl+v/x1*(W-pl-pr), Y=v=>pt+(1-(v-y0)/((y1-y0)||1))*(H-pt-pb);
-  let g=""; for(let v=y0; v<=y1; v+=5) g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--row)"/><text x="${pl-5}" y="${Y(v)+3.5}" font-size="10" text-anchor="end" fill="var(--mut)">${v}%</text>`;
-  for(let v=180; v<=x1; v+=180) g+=`<text x="${X(v)}" y="${H-6}" font-size="10" text-anchor="middle" fill="var(--mut)">${v} d</text>`;
-  [[R.tf,ftf,"var(--up)"],[R.cer,fcer,"var(--down)"]].forEach(([P,f,col]) => { if(!P.length) return;
-    if(f){ const a=P[0].dias*0.8, b=P[P.length-1].dias*1.03, pts=[]; for(let i=0;i<=30;i++){ const x=a+(b-a)*i/30; pts.push((i?"L":"M")+X(x).toFixed(1)+","+Y(f(x)).toFixed(1)); }
-      g+=`<path d="${pts.join("")}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 3" opacity=".6"/>`; }
-    P.forEach(p => g+=`<circle cx="${X(p.dias)}" cy="${Y(p.v)}" r="3.6" fill="${col}"><title>${p.s} · ${p.dias} días · ${fmt(p.v)}%</title></circle>`); });
-  svg.innerHTML = g;
-  if(!document.getElementById("ley-ars")) svg.insertAdjacentHTML("afterend", '<div class="ley-ars" id="ley-ars"><span><i style="background:var(--up)"></i>Tasa fija · TIREA</span><span><i style="background:var(--down)"></i>CER · TIR real</span></div>');
 }
 
 // ---- Podcast: último episodio
