@@ -35,6 +35,8 @@
   .fila.ch{padding:4px 0}.fila.ch .v{font-size:15px}
   #f-podcast audio{width:100%;margin-top:6px}
   #f-podcast .tit{font-weight:700;font-size:15px}
+  .top5 div{display:flex;align-items:baseline;gap:10px;padding:5px 0;border-bottom:1px solid var(--row);font-size:13.5px} .top5 div:last-child{border-bottom:0}
+  .top5 .pos{color:var(--mut);font-size:12px;width:12px} .top5 .nom{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .top5 b{font-weight:700}
   .tir2{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:2px 14px;align-items:baseline;margin-top:4px}
   .tir2 .h{font-size:11px;color:var(--mut);text-align:right} .tir2 .y{color:var(--mut);font-size:13px}
   .tir2 > span{text-align:right;padding:4px 0;border-bottom:1px solid var(--row)} .tir2 > span:nth-child(-n+4){border-bottom:0;padding:0}
@@ -167,7 +169,6 @@
     <div class="cab"><span class="ico">💼</span><h2>FCI</h2><span class="est" id="e-fci"><i class="dot"></i><span></span></span></div>
     <p class="desc">Fondos comunes de inversión (CAFCI)</p>
     <div class="filas" id="f-fci"><div class="vacio">Cargando…</div></div>
-    <svg class="spark" id="s-fci" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div class="pie"><small id="p-fci"></small><a class="btn" href="/FCI/">Entrar →</a></div>
   </section>
 </main>
@@ -533,17 +534,19 @@ async function fci(){
   const P = (H && H.puntos) || [];
   if(!P.length){ box.innerHTML = '<div class="vacio">Sin datos por ahora.</div>'; return; }
   const p = P[P.length-1], v = p.total_ant ? (p.total/p.total_ant-1)*100 : null;
-  let mm = null;
+  // top 5 money market en pesos por TNA (rendimiento del mes anualizado), un renglón por fondo (su mejor clase)
+  const mm = new Map();
   if(D){
     const k = D.claves, ix = n => k.indexOf(n), dM = Math.max(1, Math.round((new Date(D.fecha)-new Date(D.mes))/864e5));
     D.filas.forEach(r => { if(r[ix("tipo")]==="Mercado de Dinero" && r[ix("moneda")]==="ARS" && r[ix("pn")]>=1e10 && r[ix("fecha")]===D.fecha && r[ix("var_m")]!=null){
-      const tna = r[ix("var_m")]/100*365/dM*100; if(!mm || tna>mm.tna) mm = {tna, fondo: r[ix("fondo")]}; } });
+      const tna = r[ix("var_m")]/100*365/dM*100, f = r[ix("fondo")]; if(!mm.has(f) || tna>mm.get(f)) mm.set(f, tna); } });
   }
+  const top = [...mm.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
   box.innerHTML =
     fila("Patrimonio total", "$ " + fmt(p.total/1e12) + " bill.", v==null ? "" : `<span class="${v>=0?"up":"down"}">${v>=0?"+":""}${fmt(v)}%</span>`) +
     fila("Susc. netas del día", (p.flujo<0?"−":"") + "$ " + fmt(Math.abs(p.flujo)/1e9) + " mil M", "") +
-    (mm ? fila("Mejor money market", fmt(mm.tna) + "% TNA", `<span class="flat" title="${mm.fondo}">${mm.fondo.length>18?mm.fondo.slice(0,17)+"…":mm.fondo}</span>`) : "");
-  spark("fci", P.slice(-60).map(q => q.total));
+    (top.length ? `<div class="subt">Mejores money market · TNA del mes</div><div class="top5">` +
+      top.map(([f,t],i) => `<div><span class="pos">${i+1}</span><span class="nom" title="${f}">${f}</span><b>${fmt(t)}%</b></div>`).join("") + `</div>` : "");
   const el = document.getElementById("e-fci"); el.className = "est"; el.querySelector("span").textContent = "Dato diario";
   document.getElementById("p-fci").textContent = "Datos al " + ddmm(p.fecha);
 }
