@@ -182,7 +182,7 @@
 
   <section class="card" id="c-tasas">
     <div class="cab"><span class="ico">📊</span><h2>Tasas</h2><span class="est" id="e-tasas"><i class="dot"></i><span></span></span></div>
-    <p class="desc">Tasas de referencia, plazo fijo, CER y UVA (BCRA)</p>
+    <p class="desc">Tasas de referencia, plazo fijo y CER (BCRA) · caución (BYMA)</p>
     <div class="filas" id="f-tasas"><div class="vacio">Cargando…</div></div>
     <svg class="spark" id="s-tasas" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div class="pie"><small id="p-tasas"></small><a class="btn" href="/Tasas/">Entrar →</a></div>
@@ -438,6 +438,24 @@ async function licit(){
 }
 
 // ---- Tasas: TAMAR, BADLAR, plazo fijo y CER desde la API del BCRA
+// Caución más corta en pesos y en dólares (BYMA). Si no hubo rueda, usa la foto del último cierre que guarda el podcast.
+async function caucion(){
+  const url = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/cauciones";
+  const L = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({excludeZeroPxAndQty:false,T2:false,T1:false,T0:true})})
+    .then(r=>r.json()).then(j=>Array.isArray(j)?j:(j.data||[])).catch(()=>[]);
+  const ok = x => (x.denominationCcy==="ARS"||x.denominationCcy==="USD") && (x.volumeAmount||0)>0 && (x.closingPrice||x.vwap)>0 && x.maturityDate;
+  let c = L.filter(x=>ok(x) && x.daysToMaturity>0), base = hoyAR(), foto = null;
+  if(!c.length){ const F = await fotoByma().catch(()=>null); if(F && F.cauciones){ c = F.cauciones.filter(ok); base = foto = F.fecha; } }
+  const dias = x => Math.round((new Date(x.maturityDate.slice(0,10)) - new Date(base.slice(0,10)))/864e5);
+  const una = (mon, nom) => {
+    const x = c.filter(x=>x.denominationCcy===mon && dias(x)>0).sort((a,b)=>a.maturityDate<b.maturityDate?-1:1)[0];
+    if(!x) return fila(`Caución ${nom} <small>· BYMA</small>`, "—", '<span class="flat">sin dato</span>');
+    const d = dias(x), vol = mon==="ARS" ? `$ ${fmt((x.volumeAmount||0)/1e9,0)} mil M` : `US$ ${fmt((x.volumeAmount||0)/1e6,1)} M`;
+    return fila(`Caución ${nom} ${d} ${d===1?"día":"días"} <small>· BYMA${foto?" · "+ddmm(foto):""}</small>`, fmt(x.closingPrice||x.vwap)+"%", `<span class="flat">${vol}</span>`);
+  };
+  return una("ARS","pesos") + una("USD","dólares");
+}
+
 async function tasas(){
   const box = document.getElementById("f-tasas");
   const d = new Date(); d.setDate(d.getDate()-120);
@@ -453,6 +471,7 @@ async function tasas(){
     const m = cer.filter(x=>x[0]<=lim.toISOString().slice(0,10)).pop();
     h += fila("CER <small>· var. 30 días</small>", fmt(u[1],4), m ? `<span class="flat">+${fmt((u[1]/m[1]-1)*100)}%</span>` : "");
   }
+  h += await caucion();
   box.innerHTML = h;
   spark("tasas", tamar.slice(-60).map(x=>x[1]));
   const el = document.getElementById("e-tasas"); el.className = "est"; el.querySelector("span").textContent = "Dato diario";
