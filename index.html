@@ -270,14 +270,22 @@ function movidas(L){
        + `<section><h4>Más bajan</h4>${lista(bajan,"Ninguna baja")}</section></div>`;
 }
 
+// ---- Foto del último cierre de BYMA (la guarda el bot del podcast cada día hábil a las 19:30).
+// Se usa cuando BYMA no tiene precios (fines de semana y feriados), hasta el próximo día hábil.
+let FOTO_P = null;
+const fotoByma = () => FOTO_P || (FOTO_P = get("/Podcast/data/byma_cierre.json"));
+const cierreTxt = f => f && f.fecha ? "Cierre del " + ddmm(f.fecha) : "Último cierre";
+
 // volumen operado en acciones (panel líder + panel general, contado inmediato y 24 hs, en pesos) según BYMA
 async function volAcciones(){
   const U = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/";
   const q = (ep, t) => fetch(U+ep,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({excludeZeroPxAndQty:true,T2:false,T1:t==="T1",T0:t==="T0"})})
     .then(r=>r.json()).then(j => (Array.isArray(j)?j:(j.data||[])).filter(x=>x.denominationCcy==="ARS").reduce((a,x)=>a+(x.volumeAmount||0),0)).catch(()=>null);
   const [l0,l1,g0,g1] = await Promise.all([q("leading-equity","T0"), q("leading-equity","T1"), q("general-equity","T0"), q("general-equity","T1")]);
-  if(l1==null && l0==null) return null;
-  const lider=(l0||0)+(l1||0); return {lider, total: lider+(g0||0)+(g1||0)};
+  const lider=(l0||0)+(l1||0), total=lider+(g0||0)+(g1||0);
+  if(total>0) return {lider, total};
+  const F = await fotoByma();   // sin operaciones hoy: foto del último cierre
+  return F && F.acciones && F.acciones.total>0 ? {...F.acciones, foto:F.fecha} : null;
 }
 
 // ---- MSCI Merval y Rofex 20
@@ -288,7 +296,7 @@ async function indices(){
   const m = L.indices.find(x=>x.clave==="merval"), r = L.indices.find(x=>x.clave==="rofex20");
   f.innerHTML = (m ? fila("MSCI Merval", fmt(m.valor), pct(m.var_pct)) : "")
               + (r ? fila("Rofex 20", fmt(r.valor), pct(r.var_pct)) : "")
-              + (V ? fila(`Volumen operado <small>· acciones en $</small>`, "$ "+fmt(V.total/1e9,1)+" mil M", `<span class="flat" title="Panel líder">líder ${fmt(V.lider/1e9,1)} mil M</span>`) : "")
+              + (V ? fila(`Volumen operado <small>· acciones en $</small>`, "$ "+fmt(V.total/1e9,1)+" mil M", (V.foto ? `<span class="flat">cierre ${ddmm(V.foto)}</span>` : `<span class="flat" title="Panel líder">líder ${fmt(V.lider/1e9,1)} mil M</span>`)) : "")
               + movidas(L);
   document.getElementById("p-indices").textContent = `${L.fecha===hoyAR() ? "Hoy" : "Rueda del "+ddmm(L.fecha)} · datos ${String(L.hora_datos||"").slice(0,5)}`;
   estado("indices", habil && ar.min>=10*60+30 && ar.min<18*60, L.fecha===hoyAR());
@@ -483,6 +491,9 @@ async function bonos(){
     (async () => { for(let pg=1; pg<=4; pg++){ const j = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({excludeZeroPxAndQty:false,T2:false,T1:true,T0:false,page_number:pg})}).then(r=>r.json()).catch(()=>({}));
       q.push(...(j.data||[])); if(["GD30D","GD35D","GD41D","AL30D","AL35D","AL41D"].every(s=>q.some(x=>x.symbol===s)) || !j.content || pg>=(j.content.page_count||1)) break; } })()
   ]);
+  let foto = false;
+  if(!q.some(x=>x.symbol==="GD30D" && (x.trade||x.closingPrice||x.previousClosingPrice)>0)){   // sin precios de BYMA hoy: foto del último cierre
+    const F = await fotoByma(); if(F && F.bonos){ q.length = 0; q.push(...F.bonos); foto = F; } }
   const R = (rp||[]).filter(x=>x.valor!=null).map(x=>[x.fecha.slice(0,10), +x.valor]);
   let h = "";
   if(R.length){ const u=R[R.length-1], a=R[R.length-2], d=a?u[1]-a[1]:null;
@@ -495,17 +506,19 @@ async function bonos(){
   ["30","35","41"].forEach(k => { const g=tir("GD"+k+"D"), a=tir("AL"+k+"D"); if(!g && !a) return;
     const br = g&&a ? `<span class="flat">${fmt((a.tir-g.tir)*100,0)} pb</span>` : '<span class="flat">—</span>';
     t += `<span class="y">20${k}</span><span>${celda(g)}</span><span>${celda(a)}</span><span>${br}</span>`; });
-  h += t + '</div>';
+  h += t.includes('class="y"') ? t + '</div>' : '<div class="vacio" style="padding:8px 0">Sin precios de bonos hoy. Vuelven en la próxima rueda.</div>';
   box.innerHTML = h || '<div class="vacio">No se pudieron leer los datos.</div>';
   const el = document.getElementById("e-bonos"); el.className = "est"; el.querySelector("span").textContent = "BYMA 24 hs";
-  document.getElementById("p-bonos").textContent = "Precios BYMA a 24 hs";
+  document.getElementById("p-bonos").textContent = foto ? cierreTxt(foto) + " · BYMA" : "Precios BYMA a 24 hs";
 }
 
 // ---- CEDEARs: CCL y MEP implícitos (mediana de los líquidos) y top 5 que suben y bajan
 async function cedears(){
   const box = document.getElementById("f-cedears");
   const d = await fetch("https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/cedears",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({excludeZeroPxAndQty:false,T2:false,T1:true,T0:false})}).then(r=>r.json()).catch(()=>[]);
-  const L = Array.isArray(d) ? d : (d.data||[]);
+  let L = Array.isArray(d) ? d : (d.data||[]), foto = false;
+  if(!L.some(x=>x.volume>0)){ const F = await fotoByma(); if(F && F.cedears){ L = F.cedears; foto = F; } }   // sin operaciones hoy: foto del último cierre
+  if(!L.some(x=>x.volume>0)){ box.innerHTML = '<div class="vacio">Sin operaciones hoy. Los precios vuelven en la próxima rueda.</div>'; return; }
   if(!L.length){ box.innerHTML = '<div class="vacio">No se pudieron leer los datos.</div>'; return; }
   const A=L.filter(x=>x.denominationCcy==="ARS"), U=new Map(L.filter(x=>x.denominationCcy==="USD").map(x=>[x.symbol,x])), E=new Map(L.filter(x=>x.denominationCcy==="EXT").map(x=>[x.symbol,x]));
   const par=(M,s,suf)=>M.get(s+"."+suf)||M.get(s+suf)||null, op=q=>q&&q.volume>0, px=q=>q.trade||q.closingPrice||q.previousClosingPrice;
@@ -525,7 +538,7 @@ async function cedears(){
      + `<section><h4>Más bajan</h4>${lista(mv.filter(x=>x[1]<0).reverse().slice(0,5),"Ninguno baja")}</section></div>`;
   box.innerHTML = h;
   const el = document.getElementById("e-cedears"); el.className = "est"; el.querySelector("span").textContent = "BYMA 24 hs";
-  document.getElementById("p-cedears").textContent = hora ? "último operado " + hora.slice(0,5) : "";
+  document.getElementById("p-cedears").textContent = foto ? cierreTxt(foto) + " · BYMA" : hora ? "último operado " + hora.slice(0,5) : "";
 }
 
 // ---- Bonos en pesos: curva de tasa fija (LECAP/BONCAP) y CER (LECER/BONCER), igual que en la página de Bonos
@@ -536,12 +549,21 @@ async function bonosPesos(){
   const BY="https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/";
   const lista = async ep => { const out=[]; for(let pg=1;pg<=4;pg++){ const j=await fetch(BY+ep,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({excludeZeroPxAndQty:false,T2:false,T1:true,T0:false,page_number:pg})}).then(r=>r.json()).catch(()=>({}));
     out.push(...(j.data||[])); if(!j.content||pg>=(j.content.page_count||1)) break; } return out; };
-  const ficha = async s => { const j=await fetch(BY+"bnown/fichatecnica/especies/general",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({symbol:s})}).then(r=>r.json()).catch(()=>({})); return (j.data||[])[0]||{}; };
+  const FICHAS = new Map();   // ficha técnica de BYMA, de a una y con un reintento (en paralelo BYMA corta las consultas)
+  const ficha = async s => { if(FICHAS.has(s)) return FICHAS.get(s);
+    for(let k=0;k<2;k++){ const j=await fetch(BY+"bnown/fichatecnica/especies/general",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({symbol:s})}).then(r=>r.json()).catch(()=>null);
+      if(j){ const f=(j.data||[])[0]||{}; FICHAS.set(s,f); return f; } await new Promise(r=>setTimeout(r,400)); }
+    return {}; };
   const restarHab=(f,n)=>{ const d=new Date(f+"T12:00:00"); let k=0; while(k<n){ d.setDate(d.getDate()-1); if(d.getDay()%6) k++; } return d.toISOString().slice(0,10); };
   const meses30=(a,b)=>{ const [y1,m1,d1]=a.split("-").map(Number), [y2,m2,d2]=b.split("-").map(Number); return (y2-y1)*12+(m2-m1)+(Math.min(d2,30)-Math.min(d1,30))/30; };
   const liq = (() => { const x=new Date(hoy+"T12:00:00"); do{ x.setDate(x.getDate()+1); } while(x.getDay()===0||x.getDay()===6); return x.toISOString().slice(0,10); })();
   const [letras, bon, tes, cerJ] = await Promise.all([lista("lebacs"), lista("public-bonds"), get("/Licitaciones/data/tesoro.json"),
     fetch(`https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/30?desde=2024-01-01&hasta=${hoy}&limit=3000`).then(r=>r.json()).catch(()=>({}))]);
+  const conPrecio = x => x.denominationCcy==="ARS" && (x.trade||x.closingPrice||x.previousClosingPrice)>0 && /^(S\d\d[A-Z]\d|T\d\d[A-Z]\d)$/.test(x.symbol);
+  if(![...letras,...bon].some(conPrecio)){   // BYMA sin precios (fin de semana o feriado): foto del último cierre
+    const F = await fotoByma(); letras.length = 0; bon.length = 0;
+    if(F){ letras.push(...(F.letras||[])); bon.push(...(F.bonos||[])); }
+  }
   const CER=new Map(((cerJ.results&&cerJ.results[0]&&cerJ.results[0].detalle)||[]).map(x=>[x.fecha.slice(0,10),+x.valor]));
   const cer=f=>{ const d=new Date(f+"T12:00:00"); for(let i=0;i<12;i++){ const k=d.toISOString().slice(0,10); if(CER.has(k)) return CER.get(k); d.setDate(d.getDate()-1); } return null; };
   const T = tes || {}, liqDe=f=>{ const l=(T.llamados||[]).find(x=>x.licitacion===f); return l&&l.liquidacion; };
