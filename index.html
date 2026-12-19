@@ -42,6 +42,20 @@
   #c-bonos .fila{padding:5px 0} #c-bonos .fila .v{font-size:18px} #c-bonos .fila.rp{padding:6px 0 8px} #c-bonos .fila.rp .v{font-size:28px}
   #c-bonos .subt{margin-top:6px}
   #c-podcast{align-self:start}
+  /* tira móvil de hechos relevantes (dividendos, balances y recompras) en la tarjeta de Merval */
+  .hr-box{margin-top:auto} .hr-box:not([hidden]) + .pie{margin-top:0}
+  .hr-tira{overflow:hidden;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--panel2,rgba(255,255,255,.03));padding:9px 0;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+  .hr-pista{display:inline-flex;white-space:nowrap;animation:hrCorrer var(--dur,60s) linear infinite}
+  .hr-tira:hover .hr-pista{animation-play-state:paused}
+  .hr-pista a{margin-right:34px;color:var(--txt);text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+  .hr-pista a:hover span.t{text-decoration:underline}
+  .hr-pista b{font-weight:800} .hr-pista small{color:var(--mut)}
+  .hr-chip{font-size:10px;font-weight:800;letter-spacing:.05em;padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--mut)}
+  .hr-chip.hoy{background:rgba(47,191,113,.16);color:var(--up)} .hr-chip.res{background:rgba(116,172,223,.18);color:#74acdf} .hr-chip.prox{background:rgba(214,168,75,.16);color:#d6a84b}
+  .hr-chip.div{background:rgba(47,191,113,.16);color:var(--up)} .hr-chip.bal{background:rgba(116,172,223,.18);color:#74acdf} .hr-chip.rec{background:rgba(214,168,75,.16);color:#d6a84b}
+  @keyframes hrCorrer{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @media (prefers-reduced-motion:reduce){ .hr-pista{animation:none} .hr-tira{overflow-x:auto} }
   .tir2{display:grid;grid-template-columns:auto 1fr 1fr auto;column-gap:14px;align-items:stretch;margin-top:4px}
   .tir2 > span{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px}
   .tir2 .h{font-size:11px;color:var(--mut);text-align:right} .tir2 .y{color:var(--mut);font-size:13px}
@@ -123,6 +137,8 @@
     <div class="cab"><span class="ico">📈</span><h2>Merval &amp; Rofex 20</h2><span class="est" id="e-indices"><i class="dot"></i><span></span></span></div>
     <p class="desc">Índices calculados con el último precio de cada acción</p>
     <div class="filas" id="f-indices"><div class="vacio">Cargando…</div></div>
+    <div class="hr-box" id="hr-box" hidden><div class="subt">Hechos relevantes · BYMA</div>
+      <div class="hr-tira"><div class="hr-pista" id="hr-pista"></div></div></div>
     <div class="pie"><small id="p-indices"></small><a class="btn" href="/Merval-Rofex20/indices/">Entrar →</a></div>
   </section>
 
@@ -137,6 +153,8 @@
     <div class="cab"><span class="ico">🏛️</span><h2>Licitaciones</h2><span class="est" id="e-licit"><i class="dot"></i><span></span></span></div>
     <p class="desc">Tesoro Nacional y obligaciones negociables</p>
     <div class="filas" id="f-licit"><div class="vacio">Cargando…</div></div>
+    <div class="hr-box" id="on-box" hidden><div class="subt">ONs: en licitación y próximos 7 días · A3</div>
+      <div class="hr-tira"><div class="hr-pista" id="on-pista"></div></div></div>
     <div class="pie"><small id="p-licit"></small><a class="btn" href="/Licitaciones/">Entrar →</a></div>
   </section>
 
@@ -604,6 +622,61 @@ function pintarArs(){
     + (b12!=null ? fila(`Inflación implícita <small>· 12 meses</small>`, fmt(b12)+"%", `<span class="flat">${fmt((Math.pow(1+b12/100,1/12)-1)*100)}% mensual</span>`) : "");
 }
 
+// ---- ONs en una tira móvil: las que licitan o licitaron hoy y las que licitan en los próximos 7 días (datos de A3)
+async function onsTira(){
+  const A = await get("/Licitaciones/data/a3.json"), box = document.getElementById("on-box"), pista = document.getElementById("on-pista");
+  const L = (A && A.licitaciones) || [], hoy = hoyAR(), hasta = new Date(Date.now()+7*864e5).toISOString().slice(0,10);
+  const DIAS = ["dom","lun","mar","mié","jue","vie","sáb"];
+  const sel = L.filter(x => x.estado==="en_curso" || (x.estado==="finalizada" && (x.fin||"").slice(0,10)===hoy)
+                         || (x.estado==="proxima" && (x.inicio||"").slice(0,10) <= hasta));
+  const vistos = new Set(), U = sel.filter(x => { const k=(x.emisor||"")+"|"+(x.clase||""); if(vistos.has(k)) return false; vistos.add(k); return true; })
+    .sort((a,b) => (a.estado==="proxima") - (b.estado==="proxima") || (a.inicio||"").localeCompare(b.inicio||""));
+  if(!U.length){ box.hidden = true; return; }
+  const esc = t => String(t).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const MIN = new Set(["de","del","la","las","los","el","y","e","para","una","un","en","por"]);
+  const emisor = e => (e||"").replace(/\s+(S\.?\s?A\.?U?\.?|S\.?R\.?L\.?|S\.?A\.?I\.?C\.?.*)$/i,"").split(/\s+/)
+    .map((w,i) => /^(I{1,3}|IV|V|VI{0,3}|IX|X{1,3})$/i.test(w) && i ? w.toUpperCase() : (MIN.has(w.toLowerCase()) && i) ? w.toLowerCase() : w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(" ");
+  const monto = x => !x.a_licitar ? "" : (x.moneda==="USD"||x.moneda==="USB" ? "US$ " : "$ ") + (x.a_licitar>=1e9 ? fmt(x.a_licitar/1e9,1)+" mil M" : fmt(x.a_licitar/1e6,0)+" M");
+  const chip = x => x.estado==="proxima" ? ["prox", (()=>{ const d=new Date(x.inicio.slice(0,10)+"T12:00:00"); return DIAS[d.getDay()].toUpperCase()+" "+ddmm(x.inicio.slice(0,10)); })()]
+                  : x.estado==="finalizada" ? ["res","RESULTADO"] : ["hoy","EN CURSO"];
+  const det = x => x.estado==="finalizada" && x.adjudicado ? `adjudicó ${(x.moneda==="ARS"?"$ ":"US$ ")}${x.adjudicado>=1e9?fmt(x.adjudicado/1e9,1)+" mil M":fmt(x.adjudicado/1e6,0)+" M"}${x.corte && x.corte.valor!=null ? " · "+(x.corte.tipo==="Precio" ? "precio "+fmt(x.corte.valor<10?x.corte.valor*100:x.corte.valor) : (x.corte.tipo==="Margen"?"margen ":"tasa ")+fmt(x.corte.valor)+"%") : ""}`
+                  : [monto(x), x.licita, x.vencimiento ? "vto. "+x.vencimiento.slice(0,4) : ""].filter(Boolean).join(" · ");
+  const item = x => { const [c,t] = chip(x);
+    return `<a href="/Licitaciones/#ons" title="${esc(x.titulo||"")}"><span class="hr-chip ${c}">${t}</span><b>${esc(emisor(x.emisor))}</b><span class="t">${esc(x.clase||"")}</span><small>${esc(det(x))}</small></a>`; };
+  const html = U.slice(0,16).map(item).join("");
+  if(pista.dataset.k === html){ box.hidden = false; return; }
+  pista.dataset.k = html; pista.innerHTML = html + html; box.hidden = false;
+  requestAnimationFrame(() => pista.style.setProperty("--dur", Math.max(25, pista.scrollWidth/2/45) + "s"));
+}
+
+// ---- Hechos relevantes de BYMA del día (dividendos, balances y recompras), en una tira móvil
+async function hechos(){
+  const N = await get("/Merval-Rofex20/indices/data/noticias.json"), box = document.getElementById("hr-box"), pista = document.getElementById("hr-pista");
+  const H = (N && N.hechos) || [];
+  const tipo = n => /dividend/i.test(n.titulo) ? ["div","DIVIDENDOS"]
+    : (!/balances mensuales/i.test(n.titulo) && /estados? (contables|financieros)|\bbalance|reseña informativa|resultados? (trimestral|del (primer|segundo|tercer|cuarto)|correspondientes|al \d|del ejercicio|del per[ií]odo)|informa(ción)? (de )?resultados|memoria anual/i.test(n.titulo)) ? ["bal","BALANCE"]
+    : n.recompra ? ["rec","RECOMPRA"] : null;
+  // solo los del día: el último día con hechos (el fin de semana, los del viernes)
+  const dia = H.filter(tipo).map(n=>n.fecha.slice(0,10)).sort().pop(), vistos = new Set();
+  const L = H.filter(n => tipo(n) && n.fecha.slice(0,10) === dia)
+    .sort((a,b) => new Date(b.fecha) - new Date(a.fecha))
+    .filter(n => { const k = tipo(n)[0]==="rec" ? "rec|"+n.ticker : n.id; if(vistos.has(k)) return false; vistos.add(k); return true; })   // un solo informe de recompra por empresa
+    .slice(0, 14);
+  if(!L.length){ box.hidden = true; return; }
+  box.querySelector(".subt").textContent = "Hechos relevantes del " + ddmm(dia) + " · BYMA";
+  const esc = t => String(t).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const corto = t => t.length > 80 ? t.slice(0,78).replace(/\s+\S*$/,"") + "…" : t;
+  const url = u => !u ? "/Merval-Rofex20/indices/" : /^https?:/.test(u) ? u : "/Merval-Rofex20/indices/" + u;
+  const item = n => { const [c,txt] = tipo(n);
+    return `<a href="${url(n.url)}" target="_blank" rel="noopener" title="${esc(n.titulo)}"><span class="hr-chip ${c}">${txt}</span><b>${esc(n.ticker)}</b><span class="t">${esc(c==="rec" ? "Informe de recompra de acciones propias" : corto(n.titulo))}</span><small>${ddmm(n.fecha.slice(0,10))}</small></a>`; };
+  const html = L.map(item).join("");
+  if(pista.dataset.k === html){ box.hidden = false; return; }      // sin cambios: no se reinicia la tira
+  pista.dataset.k = html;
+  pista.innerHTML = html + html;                                   // contenido duplicado para que la vuelta sea continua
+  box.hidden = false;
+  requestAnimationFrame(() => pista.style.setProperty("--dur", Math.max(25, pista.scrollWidth/2/45) + "s"));   // ~45 px por segundo
+}
+
 // ---- Podcast: último episodio
 async function podcast(){
   const box = document.getElementById("f-podcast");
@@ -641,7 +714,7 @@ async function fci(){
 }
 
 async function todo(){
-  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), bonosPesos(), cedears(), podcast(), fci()]);
+  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), bonosPesos(), cedears(), hechos(), onsTira(), podcast(), fci()]);
   document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
 }
 todo(); setInterval(todo, 120000);
