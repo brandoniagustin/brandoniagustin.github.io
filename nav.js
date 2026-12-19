@@ -13,6 +13,7 @@
     { ruta: "/Licitaciones/",          txt: "Licitaciones",     ico: "🏛️" },
     { ruta: "/Tasas/",                 txt: "Tasas",            ico: "📊" },
     { ruta: "/Bonos/",                 txt: "Bonos",            ico: "📜" },
+    { ruta: "/CEDEARS/",               txt: "CEDEARs",          ico: "🌎" },
     { ruta: "/FCI/",                   txt: "FCI",              ico: "💼" }
   ];
   if (document.getElementById("bnav")) return;

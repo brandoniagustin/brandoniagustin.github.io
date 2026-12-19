@@ -92,7 +92,7 @@
 </head>
 <body>
 <div class="acab">
-  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Mercado Argy</span><span class="t-m">PANEL DE MERCADOS</span><span class="t-s">DÓLAR · ACCIONES · BONOS · FUTUROS · TASAS · FCI</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i></div>
+  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Mercado Argy</span><span class="t-m">PANEL DE MERCADOS</span><span class="t-s">DÓLAR · ACCIONES · CEDEARS · BONOS · FUTUROS · TASAS · FCI</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i></div>
   <div class="acab-der"><span>Actualizado <b id="hora">—</b></span><span>Dólar, acciones, bonos, futuros, tasas y FCI de Argentina en un solo lugar</span></div>
 </div>
 
@@ -141,6 +141,13 @@
     <div class="filas" id="f-bonos"><div class="vacio">Cargando…</div></div>
     <svg class="spark" id="s-bonos" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div class="pie"><small id="p-bonos"></small><a class="btn" href="/Bonos/">Entrar →</a></div>
+  </section>
+
+  <section class="card" id="c-cedears">
+    <div class="cab"><span class="ico">🌎</span><h2>CEDEARs</h2><span class="est" id="e-cedears"><i class="dot"></i><span></span></span></div>
+    <p class="desc">Acciones y ETFs del exterior: CCL implícito y movidas de la rueda</p>
+    <div class="filas" id="f-cedears"><div class="vacio">Cargando…</div></div>
+    <div class="pie"><small id="p-cedears"></small><a class="btn" href="/CEDEARS/">Entrar →</a></div>
   </section>
 
   <section class="card" id="c-podcast">
@@ -468,6 +475,33 @@ async function bonos(){
   document.getElementById("p-bonos").textContent = "gráfico: riesgo país, últimas 90 ruedas";
 }
 
+// ---- CEDEARs: CCL y MEP implícitos (mediana de los líquidos) y top 5 que suben y bajan
+async function cedears(){
+  const box = document.getElementById("f-cedears");
+  const d = await fetch("https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/cedears",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({excludeZeroPxAndQty:false,T2:false,T1:true,T0:false})}).then(r=>r.json()).catch(()=>[]);
+  const L = Array.isArray(d) ? d : (d.data||[]);
+  if(!L.length){ box.innerHTML = '<div class="vacio">No se pudieron leer los datos.</div>'; return; }
+  const A=L.filter(x=>x.denominationCcy==="ARS"), U=new Map(L.filter(x=>x.denominationCcy==="USD").map(x=>[x.symbol,x])), E=new Map(L.filter(x=>x.denominationCcy==="EXT").map(x=>[x.symbol,x]));
+  const par=(M,s,suf)=>M.get(s+"."+suf)||M.get(s+suf)||null, op=q=>q&&q.volume>0, px=q=>q.trade||q.closingPrice||q.previousClosingPrice;
+  const med=a=>{ const s=[...a].sort((x,y)=>x-y), n=s.length; return n ? (n%2 ? s[(n-1)/2] : (s[n/2-1]+s[n/2])/2) : null; };
+  const ccl=[], mep=[], mv=[]; let vol=0, hora="";
+  A.forEach(a=>{ if(!op(a)) return; vol+=a.volumeAmount||0; if(a.tradeHour>hora) hora=a.tradeHour;
+    const C=par(E,a.symbol,"C"), D=par(U,a.symbol,"D");
+    if(a.volumeAmount>=5e6 && op(C) && C.volumeAmount>=2000) ccl.push(px(a)/px(C));
+    if(a.volumeAmount>=5e6 && op(D) && D.volumeAmount>=2000) mep.push(px(a)/px(D));
+    if(a.volumeAmount>=1e7 && a.previousClosingPrice) mv.push([a.symbol, ((a.trade||a.closingPrice)/a.previousClosingPrice-1)*100]); });
+  const mc=med(ccl), mm=med(mep);
+  let h = fila(`CCL implícito <small>· mediana</small>`, mc?"$ "+fmt(mc):"—", "") + fila(`MEP implícito <small>· mediana</small>`, mm?"$ "+fmt(mm):"—", mc&&mm?`<span class="flat">canje ${fmt((mc/mm-1)*100,1)}%</span>`:"")
+        + fila("Volumen operado", "$ "+fmt(vol/1e9,1)+" mil M", "");
+  mv.sort((a,b)=>b[1]-a[1]);
+  const lin=([k,v])=>`<div><b>${k}</b>${pct(v)}</div>`, lista=(X,t)=>X.length?X.map(lin).join(""):`<div><span class="flat">${t}</span></div>`;
+  h += `<div class="subt">CEDEARs de la rueda</div><div class="mov"><section><h4>Más suben</h4>${lista(mv.filter(x=>x[1]>0).slice(0,5),"Ninguno sube")}</section>`
+     + `<section><h4>Más bajan</h4>${lista(mv.filter(x=>x[1]<0).reverse().slice(0,5),"Ninguno baja")}</section></div>`;
+  box.innerHTML = h;
+  const el = document.getElementById("e-cedears"); el.className = "est"; el.querySelector("span").textContent = "BYMA 24 hs";
+  document.getElementById("p-cedears").textContent = hora ? "último operado " + hora.slice(0,5) : "";
+}
+
 // ---- Podcast: último episodio
 async function podcast(){
   const box = document.getElementById("f-podcast");
@@ -503,7 +537,7 @@ async function fci(){
 }
 
 async function todo(){
-  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), podcast(), fci()]);
+  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), cedears(), podcast(), fci()]);
   document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
 }
 todo(); setInterval(todo, 120000);
