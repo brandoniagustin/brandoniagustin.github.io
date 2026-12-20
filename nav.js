@@ -13,6 +13,7 @@
     { ruta: "/Licitaciones/",          txt: "Licitaciones",     ico: "🏛️" },
     { ruta: "/Tasas/",                 txt: "Tasas",            ico: "📊" },
     { ruta: "/Bonos/",                 txt: "Bonos",            ico: "📜" },
+    { ruta: "/ONs/",                   txt: "ONs",              ico: "🏢" },
     { ruta: "/CEDEARS/",               txt: "CEDEARs",          ico: "🌎" },
     { ruta: "/FCI/",                   txt: "FCI",              ico: "💼" }
   ];
@@ -46,9 +47,9 @@
     "#bnav a.pg.on{background:#d6a84b;color:#0b1220}" +
     "#bnav-tema{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--nv-line);background:transparent;color:var(--nv-txt);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}" +
     "#bnav-tema:hover{background:var(--nv-hover)}" +
-    /* con 8 solapas la barra tiene que entrar entera: se achica de a pasos según el ancho */
-    "@media (max-width:1280px){#bnav{gap:2px;padding:7px 14px}#bnav a.pg{padding:6px 9px;gap:5px}#bnav .marca{margin-right:6px}}" +
-    "@media (max-width:1100px){#bnav .marca{display:none}#bnav a.pg>span{display:none}#bnav-tema span{display:none}}" +
+    /* con 10 solapas la barra tiene que entrar entera: se achica de a pasos según el ancho */
+    "@media (max-width:1400px){#bnav{gap:2px;padding:7px 14px}#bnav a.pg{padding:6px 9px;gap:5px}#bnav .marca{margin-right:6px}}" +
+    "@media (max-width:1200px){#bnav .marca{display:none}#bnav a.pg>span{display:none}#bnav-tema span{display:none}}" +
     "@media (max-width:820px){#bnav{font-size:12px;padding:6px 8px}#bnav a.pg{padding:5px 7px}}" +
     "@media (max-width:700px){#bnav{padding:6px 10px}#bnav a.pg>span{display:inline}#bnav a.pg{padding:6px 10px}}" +
     "@media print{#bnav{display:none}}";

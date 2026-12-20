@@ -146,7 +146,7 @@
 </head>
 <body>
 <div class="acab">
-  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Mercado Argy</span><span class="t-m">PANEL DE MERCADOS</span><span class="t-s">DÓLAR · ACCIONES · CEDEARS · BONOS · FUTUROS · TASAS · FCI</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i><p class="leyenda-autor">La información es de carácter informativo y no constituye una recomendación de inversión. · <span>Autor: @brandoniagustin</span></p></div>
+  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Mercado Argy</span><span class="t-m">PANEL DE MERCADOS</span><span class="t-s">DÓLAR · ACCIONES · CEDEARS · BONOS · ONS · FUTUROS · TASAS · FCI</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i><p class="leyenda-autor">La información es de carácter informativo y no constituye una recomendación de inversión. · <span>Autor: @brandoniagustin</span></p></div>
   <div class="acab-der"><span id="cab-pill" class="cab-pill"><span class="cab-dot"></span><span id="cab-pilltxt">CARGANDO</span></span><span>Datos al <b id="cab-tick">–</b></span><b id="hora" hidden></b></div>
 </div>
 
@@ -197,6 +197,13 @@
     <div class="filas" id="f-bonos"><div class="vacio">Cargando…</div></div>
     <div class="filas" id="f-bonos-ars"></div>
     <div class="pie"><small id="p-bonos"></small><a class="btn" href="/Bonos/">Entrar →</a></div>
+  </section>
+
+  <section class="card" id="c-ons">
+    <div class="cab"><span class="ico">🏢</span><h2>ONs</h2><span class="est" id="e-ons"><i class="dot"></i><span></span></span></div>
+    <p class="desc">Obligaciones negociables: TIR promedio y las más operadas (BYMA)</p>
+    <div class="filas" id="f-ons"><div class="vacio">Cargando…</div></div>
+    <div class="pie"><small id="p-ons"></small><a class="btn" href="/ONs/">Entrar →</a></div>
   </section>
 
   <section class="card" id="c-cedears">
@@ -758,8 +765,33 @@ async function fci(){
   document.getElementById("p-fci").textContent = "Datos al " + ddmm(p.fecha);
 }
 
+// ---- ONs: TIR promedio por segmento y las más operadas del último cierre (bot de la página ONs)
+async function onsCard(){
+  const D = await get("/ONs/data/ons.json");
+  const box = document.getElementById("f-ons");
+  if(!D || !D.rows){ box.innerHTML = '<div class="vacio">Sin datos por ahora.</div>'; return; }
+  const esp = {}; (D.esp||[]).forEach(e => (esp[e.base] ||= []).push(e));
+  const vt = r => (r.vol||0) + (esp[r.tk]||[]).reduce((s,e)=>s+(e.vol||0),0);
+  const H = (D.hist && D.hist.v) || {};
+  const tir = k => { const v = H[k]; return v && v.length ? [v[v.length-1], (v[v.length-1]-v[0])*100] : [null,null]; };
+  const [th, dh] = tir("hd"), [td, dd] = tir("dlf");
+  const vol = D.rows.reduce((s,r)=>s+vt(r),0), mep = D.fx && D.fx.mep;
+  const mil = v => v>=1e9 ? fmt(v/1e9,1)+" mil M" : fmt(v/1e6,0)+" M";
+  const top = D.rows.filter(r=>r.seg==="hd" && vt(r)>0).sort((a,b)=>vt(b)-vt(a)).slice(0,5);
+  const emp = s => String(s||"").replace(/\s+(S\.?A\.?U?\.?|S\.?R\.?L\.?)\s*$/i,"").toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase()).replace(/\b(Ypf|Aes|Msu|Cgc|Irsa|Bbva|Hsbc|Icbc|Tgs|Tgn|Bst)\b/g,m=>m.toUpperCase()).replace(/\b(De|Del|Y|La|El)\b/g,m=>m.toLowerCase());
+  const pbT = v => `<span class="${v<0?"up":v>0?"down":"flat"}">${v>0?"▲":v<0?"▼":"■"} ${fmt(Math.abs(v),0)} pb</span>`; // TIR: si baja, el precio sube (verde)
+  box.innerHTML =
+    fila("TIR promedio en dólares", th==null ? "—" : fmt(th)+"%", dh==null ? "" : pbT(dh)) +
+    fila("TIR promedio dollar linked", td==null ? "—" : fmt(td)+"%", dd==null ? "" : pbT(dd)) +
+    fila("Volumen del día", "$ " + mil(vol), mep ? "≈ US$ " + mil(vol/mep) : "") +
+    (top.length ? `<div class="subt">Más operadas en dólares · TIR</div><div class="top5">` +
+      top.map((r,i) => `<div><span class="pos">${i+1}</span><span class="nom" title="${emp(r.em)}"><b>${r.tk}</b> ${emp(r.em)}</span><b>${fmt(r.ytm)}%</b></div>`).join("") + `</div>` : "");
+  const el = document.getElementById("e-ons"); el.className = "est"; el.querySelector("span").textContent = "Dato diario";
+  document.getElementById("p-ons").textContent = "Cierre del " + ddmm(D.fecha) + " · TIR vs 20 ruedas";
+}
+
 async function todo(){
-  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), bonosPesos(), cedears(), hechos(), onsTira(), podcast(), fci()]);
+  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), bonosPesos(), cedears(), hechos(), onsTira(), podcast(), fci(), onsCard()]);
   document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
 }
 todo(); setInterval(todo, 120000);
