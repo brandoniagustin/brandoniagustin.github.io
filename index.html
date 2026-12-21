@@ -36,7 +36,7 @@
   header .hora b{color:var(--txt)}
   main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:22px 28px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-  .cab{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;min-height:26px}
+  .cab{display:flex;align-items:center;justify-content:flex-start;gap:10px;position:relative;min-height:26px;padding-right:96px}
   .cab .ico{font-size:22px;line-height:1}
   .cab h2{margin:0;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--txt)}
   .cab .est{position:absolute;right:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);white-space:nowrap}
@@ -74,6 +74,7 @@
   .hr-chip.hoy{background:rgba(47,191,113,.16);color:var(--up)} .hr-chip.res{background:rgba(116,172,223,.18);color:#74acdf} .hr-chip.prox{background:rgba(214,168,75,.16);color:#d6a84b}
   .hr-chip.div{background:rgba(47,191,113,.16);color:var(--up)} .hr-chip.bal{background:rgba(116,172,223,.18);color:#74acdf} .hr-chip.rec{background:rgba(214,168,75,.16);color:#d6a84b}
   @keyframes hrCorrer{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .tes-tira{margin:2px 0 4px}
   @media (prefers-reduced-motion:reduce){ .hr-pista{animation:none} .hr-tira{overflow-x:auto} }
   .tir2{display:grid;grid-template-columns:auto 1fr 1fr auto;column-gap:14px;align-items:stretch;margin-top:4px}
   .tir2 > span{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px}
@@ -128,6 +129,16 @@
 :root[data-tema=dia] .acab-bandera b:nth-child(2){background:#e6eaf0}
 .acab-der{color:var(--acab-mut);font-size:12.5px;text-align:right;position:absolute;right:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .acab-der b{color:var(--acab-txt)}
+.acab-izq{position:absolute;left:28px;top:50%;transform:translateY(-50%);z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:7px;font-size:12px;color:var(--acab-mut)}
+.acab-izq .redes{display:flex;align-items:center;gap:6px}
+.acab-izq .redes .lbl{margin-right:2px;letter-spacing:.04em}
+.acab-izq .redes a{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;border:1px solid var(--line);color:var(--acab-txt);text-decoration:none;transition:background .15s}
+.acab-izq .redes a:hover{background:var(--hover)}
+.acab-izq .pod{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:999px;border:1px solid var(--line);color:var(--acab-txt);text-decoration:none;font-weight:600;white-space:nowrap}
+.acab-izq .pod.hoy{border-color:#1DB954;background:rgba(29,185,84,.12)}
+.acab-izq .pod:hover{background:var(--hover)}
+.acab-izq .pod small{color:var(--acab-mut);font-weight:500}
+@media (max-width:900px){.acab .acab-izq{position:static;transform:none;align-items:center;margin:2px 0 8px}}
 @media (max-width:1000px){ .acab{padding:8px 16px 6px} .acab-h .t-m{font-size:22px} .acab-h .t-s{font-size:11px;letter-spacing:.35em} .acab-h .t-k{font-size:14px} .acab-bandera{margin-top:5px}
   .acab-der{position:static;transform:none;align-items:center;text-align:center;margin-top:6px} }
 </style>
@@ -148,6 +159,7 @@
 <body>
 <div class="acab">
   <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Mercado Argy</span><span class="t-m">PANEL DE MERCADOS</span><span class="t-s">DÓLAR · ACCIONES · CEDEARS · BONOS · ONS · FUTUROS · TASAS · FCI</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i><p class="leyenda-autor">La información es de carácter informativo y no constituye una recomendación de inversión. · <span>Autor: @brandoniagustin</span></p></div>
+  <div class="acab-izq"><div class="redes"><span class="lbl">Seguinos</span><a href="https://x.com/mercadocontado" target="_blank" rel="noopener" title="X: @mercadocontado" aria-label="X"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.9-6.4L6.3 22H3.2l7.3-8.3L1 2h6.3l4.4 5.9L18.9 2zm-1.1 18h1.7L6.3 3.9H4.5L17.8 20z"/></svg></a><a href="https://www.instagram.com/mercadocontado/" target="_blank" rel="noopener" title="Instagram: @mercadocontado" aria-label="Instagram"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg></a><a href="https://open.spotify.com/show/0gIS6mEvSaiYb5swORp0cQ" target="_blank" rel="noopener" title="Podcast en Spotify" aria-label="Spotify"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1DB954"/><path d="M6.3 9.4c3.9-1.2 8.3-.8 11.6 1.1M7 12.6c3.2-.9 6.6-.6 9.3.9M7.7 15.5c2.5-.6 5-.4 7.1.8" fill="none" stroke="#0b1220" stroke-width="1.7" stroke-linecap="round"/></svg></a></div><a class="pod" id="cab-pod" href="https://open.spotify.com/show/0gIS6mEvSaiYb5swORp0cQ" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1DB954"/><path d="M6.3 9.4c3.9-1.2 8.3-.8 11.6 1.1M7 12.6c3.2-.9 6.6-.6 9.3.9M7.7 15.5c2.5-.6 5-.4 7.1.8" fill="none" stroke="#0b1220" stroke-width="1.7" stroke-linecap="round"/></svg><span id="cab-podtxt">Escuchá el podcast</span></a></div>
   <div class="acab-der"><span id="cab-pill" class="cab-pill"><span class="cab-dot"></span><span id="cab-pilltxt">CARGANDO</span></span><span>Datos al <b id="cab-tick">–</b></span><b id="hora" hidden></b></div>
 </div>
 
@@ -453,6 +465,33 @@ function ons(A, hoy){
 }
 
 // ---- Licitaciones: próxima y última del Tesoro + suscripciones de ONs abiertas
+// Cinta del Tesoro: si hoy hay licitación, si hay un llamado abierto (con sus instrumentos) o cuándo es la próxima, y el último resultado
+function tesoroTira(T, hoy, u){
+  const DIAS = ["DOM","LUN","MAR","MIÉ","JUE","VIE","SÁB"], dia = f => DIAS[new Date(f+"T12:00:00").getDay()] + " " + ddmm(f);
+  const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"], vto = f => f ? MES[+f.slice(5,7)-1] + "-" + f.slice(2,4) : "";
+  const it = (c, chip, b, t, sm) => `<a href="/Licitaciones/"><span class="hr-chip ${c}">${chip}</span><b>${b}</b>${t ? `<span class="t">${t}</span>` : ""}${sm ? `<small>${sm}</small>` : ""}</a>`;
+  const L = (T.llamados||[]).filter(l => l.licitacion && l.licitacion >= hoy).sort((a,b)=>a.licitacion<b.licitacion?-1:1)[0];
+  let h = "";
+  if(L){
+    const esHoy = L.licitacion === hoy, n = (L.instrumentos||[]).length;
+    h += it(esHoy ? "hoy" : "prox", esHoy ? "HOY" : dia(L.licitacion), esHoy ? "Licita el Tesoro" : "Próxima licitación",
+            n + " instrumentos", L.liquidacion ? "liquida " + ddmm(L.liquidacion) : "");
+    (L.instrumentos||[]).forEach(x => { h += it(esHoy ? "hoy" : "prox", x.clase || x.tipo || "", x.ticker || vto(x.vencimiento), x.tipo || "", (x.estado||"") + (x.vencimiento ? " · vto. " + ddmm(x.vencimiento) + "/" + x.vencimiento.slice(2,4) : "")); });
+  } else {
+    h += it("prox", "PRÓXIMA", "Licitación del Tesoro", "", "fecha a confirmar con el próximo llamado");
+  }
+  if(u){
+    const lq = (T.llamados||[]).find(l => l.licitacion === u.fecha);
+    h += it("res", "RESULTADO " + ddmm(u.fecha), "Adjudicó $ " + fmt(u.totales.ve_adjudicado/1e6) + " bill.", "",
+            (u.totales.cobertura ? "cobertura " + fmt(u.totales.cobertura) + "x" : "") + (lq && lq.liquidacion ? " · liquidó " + ddmm(lq.liquidacion) : ""));
+    (u.instrumentos||[]).filter(x => x.ticker && x.ve_adjudicado).forEach(x => {
+      const tasa = x.tem != null ? "TEM " + fmt(x.tem) + "%" + (x.tirea != null ? " · TIREA " + fmt(x.tirea) + "%" : "") : x.tirea != null ? "TIREA " + fmt(x.tirea) + "%" : x.precio != null ? "precio " + fmt(x.precio) : "";
+      h += it("res", x.clase || "", x.ticker, "", [tasa, "vto. " + vto(x.vencimiento)].filter(Boolean).join(" · "));
+    });
+  }
+  return h;
+}
+
 async function licit(){
   const [T, S, A] = await Promise.all([get("/Licitaciones/data/tesoro.json"), get("/Licitaciones/data/suscripciones.json"), get("/Licitaciones/data/a3.json")]);
   const box = document.getElementById("f-licit");
@@ -461,10 +500,12 @@ async function licit(){
   const prox = (T.calendario||[]).filter(e => e.tipo==="licitacion" && e.fecha>=hoy).sort((a,b)=>a.fecha<b.fecha?-1:1)[0];
   const u = res[0], abiertas = A && A.licitaciones ? A.licitaciones.filter(x => x.estado!=="finalizada").length : ((S&&S.emisiones)||[]).filter(e => !e.resultado).length;
   box.innerHTML =
-    fila("Próxima licitación", prox ? ddmm(prox.fecha) : "—", prox ? "" : '<span class="flat">sin fecha</span>') +
+    `<div class="subt">Tesoro Nacional</div><div class="hr-tira tes-tira"><div class="hr-pista" id="tes-pista">${tesoroTira(T, hoy, u)}</div></div>` +
     (u ? fila("Adjudicado " + ddmm(u.fecha), "$ " + fmt(u.totales.ve_adjudicado/1e6) + " bill.",
               u.totales.cobertura ? `<span class="flat">${fmt(u.totales.cobertura)}x ofert.</span>` : "") : "") +
     ons(A, hoy);
+  const tp = document.getElementById("tes-pista");
+  if(tp){ tp.innerHTML += tp.innerHTML; requestAnimationFrame(() => tp.style.setProperty("--dur", Math.max(20, tp.scrollWidth/2/45) + "s")); }
   const el = document.getElementById("e-licit");
   el.className = "est " + (prox && prox.fecha===hoy ? "ab" : "");
   el.querySelector("span").textContent = prox && prox.fecha===hoy ? "Licitación hoy" : abiertas ? abiertas + " ONs por licitar" : "";
@@ -740,6 +781,12 @@ async function podcast(){
     <audio controls preload="none" src="/Podcast/${u.archivo}"></audio>`;
   const el = document.getElementById("e-podcast"); el.className = "est" + (u.fecha===hoyAR() ? " ab" : ""); el.querySelector("span").textContent = u.fecha===hoyAR() ? "Nuevo" : "";
   document.getElementById("p-podcast").textContent = "Episodio del " + ddmm(u.fecha);
+  const cp = document.getElementById("cab-pod");
+  if(cp){
+    const esHoy = u.fecha===hoyAR();
+    cp.classList.toggle("hoy", esHoy);
+    document.getElementById("cab-podtxt").innerHTML = esHoy ? "¡Ya está el podcast de HOY!" : "Podcast · <small>último episodio " + ddmm(u.fecha) + "</small>";
+  }
 }
 
 // ---- FCI: patrimonio de la industria y mejor money market en pesos
@@ -838,7 +885,7 @@ section[id],div[id].bloque,h2[id]{scroll-margin-top:calc(var(--navh,45px) + var(
  div:has(> table),details:has(> table){overflow-x:auto;-webkit-overflow-scrolling:touch}
  .stats{flex-wrap:wrap;gap:8px 18px!important}
 }
-.acab--min .acab-h .t-k,.acab--min .acab-h .t-s,.acab--min .acab-bandera,.acab--min .leyenda-autor,.acab--min .acab-der{display:none!important}
+.acab--min .acab-h .t-k,.acab--min .acab-h .t-s,.acab--min .acab-bandera,.acab--min .leyenda-autor,.acab--min .acab-der,.acab--min .acab-izq{display:none!important}
 .acab--min .acab-h .t-m{font-size:20px!important}
 .acab--min{padding-top:6px!important;padding-bottom:6px!important}
 </style>

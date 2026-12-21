@@ -56,7 +56,7 @@
   document.head.appendChild(css);
   var nav = document.createElement("nav");
   nav.id = "bnav";
-  nav.innerHTML = '<a class="marca" href="/">@brandoniagustin</a>' + PAGINAS.map(function (p) {
+  nav.innerHTML = PAGINAS.map(function (p) {
     return '<a class="pg' + (p === actual ? ' on' : '') + '" href="' + p.ruta + '"><span>' + p.ico + '</span>' + p.txt + '</a>';
   }).join("") + '<button id="bnav-tema" type="button"></button>';
   document.body.insertBefore(nav, document.body.firstChild);
