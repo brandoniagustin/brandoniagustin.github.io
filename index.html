@@ -314,11 +314,11 @@ async function dolar(){
     intra = (hoy.puntos||[]).map(p=>calc(p)).filter(Boolean).map(x=>x.mep);
   }
   const canje = act.ccl/act.mep - 1, canjeAnt = prev ? prev.ccl/prev.mep - 1 : null;
-  const brecha = mayAct ? act.mep/mayAct - 1 : null, brechaAnt = (prev && mayPrev) ? prev.mep/mayPrev - 1 : null;
+  const brecha = mayAct ? act.ccl/mayAct - 1 : null, brechaAnt = (prev && mayPrev) ? prev.ccl/mayPrev - 1 : null;
   f.innerHTML = fila("Dólar MEP", "$"+fmt(act.mep), prev && pct((act.mep/prev.mep-1)*100))
               + fila("Dólar cable (CCL)", "$"+fmt(act.ccl), prev && pct((act.ccl/prev.ccl-1)*100))
               + fila("Canje", fmt(canje*100)+"%", canjeAnt!=null && pb((canje-canjeAnt)*10000))
-              + (brecha!=null ? fila(`Brecha MEP <small>· CCL ${fmt((act.ccl/mayAct-1)*100)}% · c/ oficial A3</small>`, fmt(brecha*100)+"%", brechaAnt!=null && pb((brecha-brechaAnt)*10000)) : "")
+              + (brecha!=null ? fila(`Brecha CCL <small>· MEP ${fmt((act.mep/mayAct-1)*100)}% · c/ oficial A3</small>`, fmt(brecha*100)+"%", brechaAnt!=null && pb((brecha-brechaAnt)*10000)) : "")
               + (bna ? fila(`Dólar BNA <small>· compra $${fmt(bna.compra,0)}</small>`, "$"+fmt(bna.venta), bna.ant ? pct((bna.venta/bna.ant-1)*100) : "") : "");
   spark("dolar", intra, prev ? prev.mep : null);
   document.getElementById("p-dolar").textContent = `${hora==="cierre" ? "Cierre del" : "Hoy "+hora+" ·"} ${ddmm(fecha)}${intra.length>1 ? " · gráfico: MEP del día" : ""}`;
