@@ -304,17 +304,21 @@ async function dolar(){
   const calc = r => (r && r.al30 && r.al30d && r.al30c) ? {mep:r.al30/r.al30d, ccl:r.al30/r.al30c} : null;
   const ult = serie[serie.length-1], ant = serie[serie.length-2];
   let act = calc(ult), prev = calc(ant), fecha = ult.fecha, hora = "cierre", intra = [];
+  let mayAct = ult.may || null, mayPrev = (ant && ant.may) || null;   // oficial mayorista A3 para la brecha
   // si hay datos de una rueda nueva en el día, se usan los últimos
   if(hoy && hoy.fecha > ult.fecha){
     const pts = (hoy.puntos||[]).map(p=>({t:p.t, x:calc(p)})).filter(p=>p.x);
-    if(pts.length){ prev = act; act = pts[pts.length-1].x; fecha = hoy.fecha; hora = pts[pts.length-1].t; intra = pts.map(p=>p.x.mep); }
+    if(pts.length){ prev = act; act = pts[pts.length-1].x; fecha = hoy.fecha; hora = pts[pts.length-1].t; intra = pts.map(p=>p.x.mep);
+      const m = (hoy.puntos||[]).filter(p=>p.may); mayPrev = mayAct; mayAct = m.length ? m[m.length-1].may : null; }
   } else if (hoy && hoy.fecha === ult.fecha) {
     intra = (hoy.puntos||[]).map(p=>calc(p)).filter(Boolean).map(x=>x.mep);
   }
   const canje = act.ccl/act.mep - 1, canjeAnt = prev ? prev.ccl/prev.mep - 1 : null;
+  const brecha = mayAct ? act.mep/mayAct - 1 : null, brechaAnt = (prev && mayPrev) ? prev.mep/mayPrev - 1 : null;
   f.innerHTML = fila("Dólar MEP", "$"+fmt(act.mep), prev && pct((act.mep/prev.mep-1)*100))
               + fila("Dólar cable (CCL)", "$"+fmt(act.ccl), prev && pct((act.ccl/prev.ccl-1)*100))
               + fila("Canje", fmt(canje*100)+"%", canjeAnt!=null && pb((canje-canjeAnt)*10000))
+              + (brecha!=null ? fila(`Brecha MEP <small>· CCL ${fmt((act.ccl/mayAct-1)*100)}% · c/ oficial A3</small>`, fmt(brecha*100)+"%", brechaAnt!=null && pb((brecha-brechaAnt)*10000)) : "")
               + (bna ? fila(`Dólar BNA <small>· compra $${fmt(bna.compra,0)}</small>`, "$"+fmt(bna.venta), bna.ant ? pct((bna.venta/bna.ant-1)*100) : "") : "");
   spark("dolar", intra, prev ? prev.mep : null);
   document.getElementById("p-dolar").textContent = `${hora==="cierre" ? "Cierre del" : "Hoy "+hora+" ·"} ${ddmm(fecha)}${intra.length>1 ? " · gráfico: MEP del día" : ""}`;
