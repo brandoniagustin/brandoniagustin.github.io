@@ -589,7 +589,7 @@ function flujosBono(k, liq){
 }
 const aniosB = (a,b) => (new Date(b)-new Date(a))/864e5/365;
 function tirBono(k, precio, liq){
-  const {cf, resid, corrido, prox, cupon} = flujosBono(k, liq), sucio = precio + corrido;
+  const {cf, resid, corrido, prox, cupon} = flujosBono(k, liq), sucio = precio;   // BYMA cotiza precio sucio
   const pv = r => cf.reduce((s,[f,v]) => s + v/Math.pow(1+r, aniosB(liq,f)), 0);
   let lo=-0.5, hi=3; for(let i=0;i<120;i++){ const m=(lo+hi)/2; if(pv(m)>sucio) lo=m; else hi=m; }
   const r=(lo+hi)/2, p=pv(r), mac=cf.reduce((s,[f,v]) => s + aniosB(liq,f)*v/Math.pow(1+r, aniosB(liq,f)), 0)/p;
@@ -599,8 +599,9 @@ function tirBono(k, precio, liq){
 async function bonos(){
   const box = document.getElementById("f-bonos");
   const url = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/public-bonds", q = [];
-  const [rp] = await Promise.all([
+  const [rp, bcraJ] = await Promise.all([
     fetch("https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais").then(r=>r.json()).catch(()=>[]),
+    get("/Spot-Futuros/data/bcra.json").catch(()=>null),
     (async () => { for(let pg=1; pg<=4; pg++){ const j = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({excludeZeroPxAndQty:false,T2:false,T1:true,T0:false,page_number:pg})}).then(r=>r.json()).catch(()=>({}));
       q.push(...(j.data||[])); if(["GD30D","GD35D","GD41D","AL30D","AL35D","AL41D"].every(s=>q.some(x=>x.symbol===s)) || !j.content || pg>=(j.content.page_count||1)) break; } })()
   ]);
@@ -608,9 +609,12 @@ async function bonos(){
   if(!q.some(x=>x.symbol==="GD30D" && (x.trade||x.closingPrice||x.previousClosingPrice)>0)){   // sin precios de BYMA hoy: foto del último cierre
     const F = await fotoByma(); if(F && F.bonos){ q.length = 0; q.push(...F.bonos); foto = F; } }
   const R = (rp||[]).filter(x=>x.valor!=null).map(x=>[x.fecha.slice(0,10), +x.valor]);
+  // ArgentinaDatos publica el riesgo país con demora: se suma el cierre preliminar que informan los diarios
+  const ultRP = R.length ? R[R.length-1][0] : "", preRP = ((bcraJ&&bcraJ.preliminar&&bcraJ.preliminar.riesgo)||[]).filter(x=>x[0]>ultRP);
+  preRP.forEach(x=>R.push([x[0], +x[1], true]));
   let h = "";
   if(R.length){ const u=R[R.length-1], a=R[R.length-2], d=a?u[1]-a[1]:null;
-    h += (fila(`Riesgo país <small>· ${ddmm(u[0])}</small>`, fmt(u[1],0)+" pb", d==null ? "" : `<span class="${d<0?"up":d>0?"down":"flat"}">${d>0?"▲":d<0?"▼":"■"} ${fmt(Math.abs(d),0)} pb</span>`)).replace('class="fila"','class="fila rp"'); }
+    h += (fila(`Riesgo país <small>· ${ddmm(u[0])}${u[2]?" · prelim.":""}</small>`, fmt(u[1],0)+" pb", d==null ? "" : `<span class="${d<0?"up":d>0?"down":"flat"}">${d>0?"▲":d<0?"▼":"■"} ${fmt(Math.abs(d),0)} pb</span>`)).replace('class="fila"','class="fila rp"'); }
   const liq = (() => { const x=new Date(hoyAR()+"T12:00:00"); do{ x.setDate(x.getDate()+1); } while(x.getDay()===0||x.getDay()===6); return x.toISOString().slice(0,10); })();
   // TIR de Globales (ley NY) y Bonares (ley argentina) del mismo vencimiento, lado a lado
   const tir = s => { const b=q.find(x=>x.symbol===s); const p=b&&(b.trade||b.closingPrice||b.previousClosingPrice); return p ? {p, ...tirBono(s.slice(2,4), p, liq)} : null; };
