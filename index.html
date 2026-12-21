@@ -527,7 +527,8 @@ async function caucion(){
     const x = c.filter(x=>x.denominationCcy===mon && dias(x)>0).sort((a,b)=>a.maturityDate<b.maturityDate?-1:1)[0];
     if(!x) return fila(`Caución ${nom} <small>· BYMA</small>`, "—", '<span class="flat">sin dato</span>');
     const d = dias(x), vol = mon==="ARS" ? `$ ${fmt((x.volumeAmount||0)/1e9,0)} mil M` : `US$ ${fmt((x.volumeAmount||0)/1e6,1)} M`;
-    return fila(`Caución ${nom} ${d} ${d===1?"día":"días"} <small>· BYMA${foto?" · "+ddmm(foto):""}</small>`, fmt(x.closingPrice||x.vwap)+"%", `<span class="flat">${vol}</span>`);
+    let t = x.closingPrice||x.vwap; if((mon==="ARS" && t<2) || (mon==="USD" && t<0.2)) t *= 100;   // BYMA a veces informa la tasa como fracción (0,215 = 21,5%)
+    return fila(`Caución ${nom} ${d} ${d===1?"día":"días"} <small>· BYMA${foto?" · "+ddmm(foto):""}</small>`, fmt(t)+"%", `<span class="flat">${vol}</span>`);
   };
   return una("ARS","pesos") + una("USD","dólares");
 }
