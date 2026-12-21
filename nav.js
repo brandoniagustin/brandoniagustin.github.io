@@ -63,3 +63,19 @@
   document.getElementById("bnav-tema").onclick = function () { ponerTema(raiz.getAttribute("data-tema") === "dia" ? "noche" : "dia"); };
   ponerTema(raiz.getAttribute("data-tema"));
 })();
+
+/* Contador de visitas (Google Analytics 4) para todo el sitio.
+   Cuenta solo en mercadocontado.com.ar, no en pruebas ni vistas previas. */
+(function () {
+  var ID = "G-P20M19WHZN";
+  if (!/^G-[A-Z0-9]+$/.test(ID) || ID === "G-XXXXXXXXXX") return;
+  if (!/(^|\.)mercadocontado\.com\.ar$/i.test(location.hostname)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+  gtag("js", new Date());
+  gtag("config", ID);
+  var s = document.createElement("script");
+  s.async = true;
+  s.src = "https://www.googletagmanager.com/gtag/js?id=" + ID;
+  document.head.appendChild(s);
+})();
