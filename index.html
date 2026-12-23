@@ -866,7 +866,7 @@ async function agenda(){
   const A = (await leer("/Podcast/data/agenda.json")) || (await leer("/agenda.json"));
   const serie = id => fetch(`https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/${id}?limit=1`).then(r=>r.json())
     .then(j=>((j.results||[])[0]||{}).detalle?.[0]).catch(()=>null);
-  const [ipc, ia, rem, I] = await Promise.all([serie(27), serie(28), serie(29), leer("/Podcast/data/inflacion.json")]);
+  const [ipc, ia, rem, I, D] = await Promise.all([serie(27), serie(28), serie(29), leer("/Podcast/data/inflacion.json"), leer("/Podcast/data/indec.json")]);
   const it = (chip, cls, t) => `<span class="it"><span class="hr-chip ${cls}">${chip}</span>${t}</span>`;
   let h = "";
   // inflación: primero la del INDEC (la baja el bot a las 16 h el día que se publica); si el BCRA tiene un mes más nuevo, esa
@@ -876,7 +876,18 @@ async function agenda(){
   } else if(ipc) h += it("ÚLTIMO DATO", "dato", `<b>Inflación de ${MESES_TXT[+ipc.fecha.slice(5,7)-1]}: ${fmt(ipc.valor,1)}%</b> <small>mensual${ia ? " · " + fmt(ia.valor,1) + "% interanual" : ""}</small>`);
   if(rem) h += it("REM", "dato", `<b>Inflación esperada a 12 meses: ${fmt(rem.valor,1)}%</b> <small>· BCRA</small>`);
   const prox = ((A && A.datos) || []).filter(x => x.fecha >= hoy).slice(0, 8);
+  const sg = v => (v > 0 ? "+" : "") + fmt(v,1) + "%";
+  const conNumero = x => {   // EMAE y balanza: el día que salen, con el dato (lo baja el bot a las 16 h)
+    const e = D && D.emae, c = D && D.ica;
+    if(/EMAE/.test(x.dato) && e && e.publicado === hoy)
+      return `<b>Actividad (EMAE) de ${MESES_TXT[+e.periodo.slice(5,7)-1]}: ${sg(e.ia)} interanual</b> <small>· ${Math.abs(e.mm) < 0.05 ? "estable contra el mes anterior" : sg(e.mm) + " mensual desest."}</small>`;
+    if(/Balanza comercial/.test(x.dato) && c && c.publicado === hoy)
+      return `<b>Balanza comercial de ${MESES_TXT[+c.periodo.slice(5,7)-1]}: ${c.saldo>=0?"superávit":"déficit"} US$ ${fmt(Math.abs(c.saldo),0)} M</b> <small>· expo ${sg(c.expo_ia)} · impo ${sg(c.impo_ia)}</small>`;
+    return null;
+  };
   prox.forEach(x => {
+    const num = x.fecha === hoy && conNumero(x);
+    if(num){ h += it("HOY · INDEC", "hoy", num); return; }
     const chip = x.fecha === hoy ? "HOY" : x.fecha === man ? "MAÑANA" : ddmm(x.fecha);
     const cls = x.fecha === hoy ? "hoy" : "prox";
     h += it(chip, cls, `<b>${x.dato}</b> <small>${x.periodo ? "· " + x.periodo : ""}${x.fecha <= man ? " · INDEC " + (A.hora||"16 h") : ""}</small>`);
