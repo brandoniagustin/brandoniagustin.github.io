@@ -75,6 +75,13 @@
   .hr-chip.div{background:rgba(47,191,113,.16);color:var(--up)} .hr-chip.bal{background:rgba(116,172,223,.18);color:#74acdf} .hr-chip.rec{background:rgba(214,168,75,.16);color:#d6a84b}
   @keyframes hrCorrer{from{transform:translateX(0)}to{transform:translateX(-50%)}}
   .tes-tira{margin:2px 0 4px}
+  .agenda{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:0 0 2px}
+  .agenda[hidden]{display:none}
+  .agenda-lbl{flex:none;font-size:11px;font-weight:800;letter-spacing:.12em;color:#d6a84b}
+  .agenda .hr-tira{flex:1;min-width:0}
+  .agenda .hr-pista span.it{margin-right:34px;font-size:13px;display:inline-flex;align-items:center;gap:7px;color:var(--txt)}
+  .hr-chip.dato{background:rgba(116,172,223,.18);color:#74acdf}
+  @media (max-width:600px){ .agenda-lbl .tx{display:none} }
   @media (prefers-reduced-motion:reduce){ .hr-pista{animation:none} .hr-tira{overflow-x:auto} }
   .tir2{display:grid;grid-template-columns:auto 1fr 1fr auto;column-gap:14px;align-items:stretch;margin-top:4px}
   .tir2 > span{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px}
@@ -165,6 +172,7 @@
 </div>
 
 <main>
+  <div class="agenda" id="agenda" hidden><span class="agenda-lbl">📅 <span class="tx">AGENDA</span></span><div class="hr-tira" style="--dur:60s"><div class="hr-pista" id="agenda-pista"></div></div></div>
   <section class="card" id="c-dolar">
     <div class="cab"><span class="ico">💵</span><h2>Dólar MEP, cable y canje</h2><span class="est" id="e-dolar"><i class="dot"></i><span></span></span></div>
     <p class="desc">MEP y cable con AL30 en BYMA (24 hs) · oficial del Banco Nación</p>
@@ -531,8 +539,9 @@ async function caucion(){
     const x = c.filter(x=>x.denominationCcy===mon && dias(x)>0).sort((a,b)=>a.maturityDate<b.maturityDate?-1:1)[0];
     if(!x) return fila(`Caución ${nom} <small>· BYMA</small>`, "—", '<span class="flat">sin dato</span>');
     const d = dias(x), vol = mon==="ARS" ? `$ ${fmt((x.volumeAmount||0)/1e9,0)} mil M` : `US$ ${fmt((x.volumeAmount||0)/1e6,1)} M`;
-    let t = x.closingPrice||x.vwap; if((mon==="ARS" && t<2) || (mon==="USD" && t<0.2)) t *= 100;   // BYMA a veces informa la tasa como fracción (0,215 = 21,5%)
-    return fila(`Caución ${nom} ${d} ${d===1?"día":"días"} <small>· BYMA${foto?" · "+ddmm(foto):""}</small>`, fmt(t)+"%", `<span class="flat">${vol}</span>`);
+    const pct = t => ((mon==="ARS" && t<2) || (mon==="USD" && t<0.2)) ? t*100 : t;   // BYMA a veces informa la tasa como fracción (0,215 = 21,5%)
+    const prom = pct(x.vwap||x.closingPrice), cie = pct(x.closingPrice||x.vwap);   // promedio ponderado por monto (VWAP) y último operado
+    return fila(`Caución ${nom} ${d} ${d===1?"día":"días"} <small>· promedio · ${vol}${foto?" · "+ddmm(foto):""}</small>`, fmt(prom)+"%", `<span class="flat">cierre ${fmt(cie)}%</span>`);
   };
   return una("ARS","pesos") + una("USD","dólares");
 }
@@ -848,8 +857,38 @@ async function onsCard(){
   document.getElementById("p-ons").textContent = "Cierre del " + ddmm(D.fecha) + " · TIR vs 20 ruedas";
 }
 
+// ---- Agenda: próximos datos del INDEC (calendario oficial, en agenda.json) y la última inflación (API del BCRA)
+const MESES_TXT = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+async function agenda(){
+  const hoy = hoyAR(), man = new Date(Date.parse(hoy) + 864e5).toISOString().slice(0,10);
+  // la agenda la actualiza solo el bot del podcast (Podcast/data/agenda.json); /agenda.json queda de respaldo
+  const leer = u => fetch(u, {cache:"no-store"}).then(r=>r.ok ? r.json() : null).catch(()=>null);
+  const A = (await leer("/Podcast/data/agenda.json")) || (await leer("/agenda.json"));
+  const serie = id => fetch(`https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/${id}?limit=1`).then(r=>r.json())
+    .then(j=>((j.results||[])[0]||{}).detalle?.[0]).catch(()=>null);
+  const [ipc, ia, rem, I] = await Promise.all([serie(27), serie(28), serie(29), leer("/Podcast/data/inflacion.json")]);
+  const it = (chip, cls, t) => `<span class="it"><span class="hr-chip ${cls}">${chip}</span>${t}</span>`;
+  let h = "";
+  // inflación: primero la del INDEC (la baja el bot a las 16 h el día que se publica); si el BCRA tiene un mes más nuevo, esa
+  if(I && I.mensual!=null && (!ipc || I.periodo >= ipc.fecha.slice(0,7))){
+    const nueva = I.publicado === hoy;
+    h += it(nueva ? "HOY · INDEC" : "ÚLTIMO DATO", nueva ? "hoy" : "dato", `<b>Inflación de ${MESES_TXT[+I.periodo.slice(5,7)-1]}: ${fmt(I.mensual,1)}%</b> <small>mensual${I.interanual!=null ? " · " + fmt(I.interanual,1) + "% interanual" : ""}${I.nucleo!=null ? " · núcleo " + fmt(I.nucleo,1) + "%" : ""}</small>`);
+  } else if(ipc) h += it("ÚLTIMO DATO", "dato", `<b>Inflación de ${MESES_TXT[+ipc.fecha.slice(5,7)-1]}: ${fmt(ipc.valor,1)}%</b> <small>mensual${ia ? " · " + fmt(ia.valor,1) + "% interanual" : ""}</small>`);
+  if(rem) h += it("REM", "dato", `<b>Inflación esperada a 12 meses: ${fmt(rem.valor,1)}%</b> <small>· BCRA</small>`);
+  const prox = ((A && A.datos) || []).filter(x => x.fecha >= hoy).slice(0, 8);
+  prox.forEach(x => {
+    const chip = x.fecha === hoy ? "HOY" : x.fecha === man ? "MAÑANA" : ddmm(x.fecha);
+    const cls = x.fecha === hoy ? "hoy" : "prox";
+    h += it(chip, cls, `<b>${x.dato}</b> <small>${x.periodo ? "· " + x.periodo : ""}${x.fecha <= man ? " · INDEC " + (A.hora||"16 h") : ""}</small>`);
+  });
+  const el = document.getElementById("agenda");
+  if(!h){ el.hidden = true; return; }
+  document.getElementById("agenda-pista").innerHTML = h + h;   // duplicado para que la cinta corra sin cortes
+  el.hidden = false;
+}
+
 async function todo(){
-  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), bonosPesos(), cedears(), hechos(), onsTira(), podcast(), fci(), onsCard()]);
+  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), bonosPesos(), cedears(), hechos(), onsTira(), podcast(), fci(), onsCard(), agenda()]);
   document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
 }
 todo(); setInterval(todo, 120000);
