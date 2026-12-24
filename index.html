@@ -272,6 +272,9 @@ function zona(tz){
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   return {dia:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.weekday), min:(+p.hour%24)*60 + (+p.minute)};
 }
+// Jornadas especiales de BYMA: el 24/12 se negocia solo hasta las 15 h (los demás días, el horario normal)
+const CIERRE_ESPECIAL = {"12-24": 15*60};
+const cierreHoy = normal => Math.min(normal, CIERRE_ESPECIAL[hoyAR().slice(5)] || normal);
 function estado(id, abierto, hayHoy){
   const el = document.getElementById("e-"+id), ab = abierto && hayHoy;
   el.className = "est " + (ab ? "ab" : "ce");
@@ -332,7 +335,7 @@ async function dolar(){
               + (bna ? fila(`Dólar BNA <small>· compra $${fmt(bna.compra,0)}</small>`, "$"+fmt(bna.venta), bna.ant ? pct((bna.venta/bna.ant-1)*100) : "") : "");
   spark("dolar", intra, prev ? prev.mep : null);
   document.getElementById("p-dolar").textContent = `${hora==="cierre" ? "Cierre del" : "Hoy "+hora+" ·"} ${ddmm(fecha)}${intra.length>1 ? " · gráfico: MEP del día" : ""}`;
-  estado("dolar", habil && ar.min>=10*60+30 && ar.min<18*60, fecha===hoyAR());
+  estado("dolar", habil && ar.min>=10*60+30 && ar.min<cierreHoy(18*60), fecha===hoyAR());
 }
 
 // ---- las 5 acciones que más suben y las 5 que más bajan en la rueda (componentes del Merval y del Rofex 20)
@@ -378,7 +381,7 @@ async function indices(){
               + (V ? fila(`Volumen operado <small>· acciones en $</small>`, "$ "+fmt(V.total/1e9,1)+" mil M", (V.foto ? `<span class="flat">cierre ${ddmm(V.foto)}</span>` : `<span class="flat" title="Panel líder">líder ${fmt(V.lider/1e9,1)} mil M</span>`)) : "")
               + movidas(L);
   document.getElementById("p-indices").textContent = `${L.fecha===hoyAR() ? "Hoy" : "Rueda del "+ddmm(L.fecha)} · datos ${String(L.hora_datos||"").slice(0,5)}`;
-  estado("indices", habil && ar.min>=10*60+30 && ar.min<18*60, L.fecha===hoyAR());
+  estado("indices", habil && ar.min>=10*60+30 && ar.min<cierreHoy(18*60), L.fecha===hoyAR());
 }
 
 // ---- BCRA: intervención en el mercado de cambios y reservas brutas
