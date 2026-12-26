@@ -311,7 +311,8 @@ async function dolarBNA(){
 
 // ---- Dólar MEP, cable y canje (AL30): cierre diario + evolución de hoy
 async function dolar(){
-  const [serie, hoy, bna] = await Promise.all([get("/dolar-mep-ccl/data/series.json"), get(RAW+"/dolar-mep-ccl/datos/intradia/hoy.json"), dolarBNA()]);
+  const [serieT, hoy, bna] = await Promise.all([get("/dolar-mep-ccl/data/series.json"), get(RAW+"/dolar-mep-ccl/datos/intradia/hoy.json"), dolarBNA()]);
+  const serie = (serieT||[]).filter(r => r && r.al30 && r.al30d && r.al30c);   // los feriados pueden venir como filas vacías
   const f = document.getElementById("f-dolar");
   if(!serie || !serie.length){ f.innerHTML = `<div class="vacio">No se pudieron leer los datos.</div>`; return; }
   const calc = r => (r && r.al30 && r.al30d && r.al30c) ? {mep:r.al30/r.al30d, ccl:r.al30/r.al30c} : null;
@@ -906,7 +907,8 @@ async function agenda(){
 }
 
 async function todo(){
-  await Promise.all([dolar(), indices(), spot(), licit(), tasas(), bonos(), bonosPesos(), cedears(), hechos(), onsTira(), podcast(), fci(), onsCard(), agenda()]);
+  // si una tarjeta falla, las demás y la hora se actualizan igual
+  await Promise.allSettled([dolar(), indices(), spot(), licit(), tasas(), bonos(), bonosPesos(), cedears(), hechos(), onsTira(), podcast(), fci(), onsCard(), agenda()]);
   document.getElementById("hora").textContent = new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
 }
 todo(); setInterval(todo, 120000);
