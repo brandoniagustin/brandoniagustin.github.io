@@ -421,7 +421,7 @@ async function bcra(){
 
 // ---- Spot y futuros: A3500, mayorista en vivo y primer futuro
 async function spot(){
-  const [a3500, hist, vivo, vol] = await Promise.all([get("/Spot-Futuros/data/a3500_diario.json"), get("/Spot-Futuros/data/historico.json"), get(RAW+"/Spot-Futuros/vivo/vivo_a3.json"), get("/Spot-Futuros/data/volumen_a3.json")]);
+  let [a3500, hist, vivo, vol] = await Promise.all([get("/Spot-Futuros/data/a3500_diario.json"), get("/Spot-Futuros/data/historico.json"), get(RAW+"/Spot-Futuros/vivo/vivo_a3.json"), get("/Spot-Futuros/data/volumen_a3.json")]);
   const f = document.getElementById("f-spot");
   if(!a3500 || !a3500.length){ f.innerHTML = `<div class="vacio">No se pudieron leer los datos.</div>`; return; }
   const a = a3500[a3500.length-1], aAnt = a3500[a3500.length-2];
@@ -429,6 +429,12 @@ async function spot(){
   const may = vivo && vivo.filas && vivo.filas.find(x=>x.ticker==="UST$T" && x.plazo==="000" && x.segmento==="Mayorista");
   if(may && may.ultimo) html += fila(`Mayorista${vivo.fecha===hoyAR() ? "" : " "+ddmm(vivo.fecha)}`, "$"+fmt(may.ultimo), pct(may.variacion));
   // volumen operado en A3: spot (dólar transferencia + MEP, mayorista, todos los plazos) y futuros (todos los contratos DLR)
+  // el archivo diario se arma recién a las 17:20; durante la rueda (y hasta que corre) el volumen de hoy sale de
+  // las cotizaciones en vivo de A3: mismo criterio, segmento mayorista de UST$T y USMEP, todos los plazos
+  if(vol && vol.length && vivo && vivo.fecha===hoyAR() && vivo.filas && vol[vol.length-1].fecha!==vivo.fecha){
+    const s = t => vivo.filas.filter(x=>x.ticker===t && x.segmento==="Mayorista").reduce((a,x)=>a+(Number(x.volumen)||0),0);
+    if(s("UST$T") + s("USMEP") > 0) vol = [...vol, {fecha:vivo.fecha, transferencia:s("UST$T"), mep:s("USMEP")}];
+  }
   if(vol && vol.length){
     const tot = r => (Number(r.transferencia)||0) + (Number(r.mep)||0), v1 = vol[vol.length-1], v0 = vol[vol.length-2];
     // durante la rueda el volumen de hoy es parcial: no se compara contra el día anterior completo
