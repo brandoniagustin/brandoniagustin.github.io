@@ -503,7 +503,12 @@ function tesoroTira(T, hoy, u){
             n + " instrumentos", L.liquidacion ? "liquida " + ddmm(L.liquidacion) : "");
     (L.instrumentos||[]).forEach(x => { h += it(esHoy ? "hoy" : "prox", x.clase || x.tipo || "", x.ticker || vto(x.vencimiento), x.tipo || "", (x.estado||"") + (x.vencimiento ? " · vto. " + ddmm(x.vencimiento) + "/" + x.vencimiento.slice(2,4) : "")); });
   } else {
-    h += it("prox", "PRÓXIMA", "Licitación del Tesoro", "", "fecha a confirmar con el próximo llamado");
+    // sin llamado abierto: la fecha sale del cronograma oficial (llamado y liquidación más cercanos a esa licitación)
+    const C = (T.calendario||[]).filter(e => e.fecha), px = C.filter(e => e.tipo==="licitacion" && e.fecha>=hoy).map(e => e.fecha).sort()[0];
+    if(px){
+      const ll = C.filter(e => e.tipo==="llamado" && e.fecha<=px).map(e => e.fecha).sort().pop(), lq = C.filter(e => e.tipo==="liquidacion" && e.fecha>=px).map(e => e.fecha).sort()[0];
+      h += it("prox", dia(px), "Próxima licitación", "", [ll && ll>=hoy ? "llamado " + ddmm(ll) : "", lq ? "liquida " + ddmm(lq) : ""].filter(Boolean).join(" · "));
+    } else h += it("prox", "PRÓXIMA", "Licitación del Tesoro", "", "fecha a confirmar con el próximo llamado");
   }
   if(u){
     const lq = (T.llamados||[]).find(l => l.licitacion === u.fecha);
@@ -517,6 +522,16 @@ function tesoroTira(T, hoy, u){
   return h;
 }
 
+// Cronograma de un semestre que todavía no empezó (Finanzas lo publica antes): se avisa en la tarjeta hasta que arranca
+function cronoNuevo(T, hoy){
+  const sem = f => f.slice(0,4) + (+f.slice(5,7) <= 6 ? "-1" : "-2");
+  const fs = (T.calendario||[]).filter(e => e.tipo==="licitacion" && e.fecha && sem(e.fecha) > sem(hoy)).map(e => e.fecha).sort();
+  if(!fs.length) return "";
+  const s = sem(fs[0]), de = fs.filter(f => sem(f)===s);
+  return fila(`Cronograma ${s.slice(5)}° sem. ${s.slice(0,4)} <small>· ya publicado</small>`, `${de.length} licit.`,
+              `<span class="flat">1ª el ${ddmm(de[0])}</span>`);
+}
+
 async function licit(){
   const [T, S, A] = await Promise.all([get("/Licitaciones/data/tesoro.json"), get("/Licitaciones/data/suscripciones.json"), get("/Licitaciones/data/a3.json")]);
   const box = document.getElementById("f-licit");
@@ -526,6 +541,7 @@ async function licit(){
   const u = res[0], abiertas = A && A.licitaciones ? A.licitaciones.filter(x => x.estado!=="finalizada").length : ((S&&S.emisiones)||[]).filter(e => !e.resultado).length;
   box.innerHTML =
     `<div class="subt">Tesoro Nacional</div><div class="hr-tira tes-tira"><div class="hr-pista" id="tes-pista">${tesoroTira(T, hoy, u)}</div></div>` +
+    cronoNuevo(T, hoy) +
     (u ? fila("Adjudicado " + ddmm(u.fecha), "$ " + fmt(u.totales.ve_adjudicado/1e6) + " bill.",
               u.totales.cobertura ? `<span class="flat">${fmt(u.totales.cobertura)}x ofert.</span>` : "") : "") +
     ons(A, hoy);
