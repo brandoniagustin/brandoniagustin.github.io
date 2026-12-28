@@ -81,7 +81,7 @@
   .agenda[hidden]{display:none}
   .agenda-lbl{flex:none;font-size:11px;font-weight:800;letter-spacing:.12em;color:#d6a84b}
   .agenda .hr-tira{flex:1;min-width:0}
-  .agenda .hr-pista span.it{margin-right:34px;font-size:13px;display:inline-flex;align-items:center;gap:7px;color:var(--txt)}
+  .agenda .hr-pista .it{margin-right:34px;font-size:13px;display:inline-flex;align-items:center;gap:7px;color:var(--txt)}
   .hr-chip.dato{background:rgba(116,172,223,.18);color:#74acdf}
   @media (max-width:600px){ .agenda-lbl .tx{display:none} }
   @media (prefers-reduced-motion:reduce){ .hr-pista{animation:none} .hr-tira{overflow-x:auto} }
@@ -896,7 +896,8 @@ async function agenda(){
   const A = (await leer("/Podcast/data/agenda.json")) || (await leer("/agenda.json"));
   const serie = id => fetch(`https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/${id}?limit=1`).then(r=>r.json())
     .then(j=>((j.results||[])[0]||{}).detalle?.[0]).catch(()=>null);
-  const [ipc, ia, rem, I, D] = await Promise.all([serie(27), serie(28), serie(29), leer("/Podcast/data/inflacion.json"), leer("/Podcast/data/indec.json")]);
+  const [ipc, ia, rem, I, D, T, CR] = await Promise.all([serie(27), serie(28), serie(29), leer("/Podcast/data/inflacion.json"), leer("/Podcast/data/indec.json"),
+    leer("/Licitaciones/data/tesoro.json"), leer("/Podcast/data/cronogramas.json")]);
   const it = (chip, cls, t) => `<span class="it"><span class="hr-chip ${cls}">${chip}</span>${t}</span>`;
   let h = "";
   // inflación: primero la del INDEC (la baja el bot a las 16 h el día que se publica); si el BCRA tiene un mes más nuevo, esa
@@ -905,7 +906,20 @@ async function agenda(){
     h += it(nueva ? "HOY · INDEC" : "ÚLTIMO DATO", nueva ? "hoy" : "dato", `<b>Inflación de ${MESES_TXT[+I.periodo.slice(5,7)-1]}: ${fmt(I.mensual,1)}%</b> <small>mensual${I.interanual!=null ? " · " + fmt(I.interanual,1) + "% interanual" : ""}${I.nucleo!=null ? " · núcleo " + fmt(I.nucleo,1) + "%" : ""}</small>`);
   } else if(ipc) h += it("ÚLTIMO DATO", "dato", `<b>Inflación de ${MESES_TXT[+ipc.fecha.slice(5,7)-1]}: ${fmt(ipc.valor,1)}%</b> <small>mensual${ia ? " · " + fmt(ia.valor,1) + "% interanual" : ""}</small>`);
   if(rem) h += it("REM", "dato", `<b>Inflación esperada a 12 meses: ${fmt(rem.valor,1)}%</b> <small>· BCRA</small>`);
-  const prox = ((A && A.datos) || []).filter(x => x.fecha >= hoy).slice(0, 8);
+  // Tesoro: cronograma de un semestre que todavía no empezó (NUEVO la primera semana desde que se publicó) y la próxima licitación
+  const cal = ((T && T.calendario) || []).filter(e => e.fecha), sem = f => f.slice(0,4) + (+f.slice(5,7) <= 6 ? "-1" : "-2");
+  const lics = cal.filter(e => e.tipo === "licitacion").map(e => e.fecha).sort();
+  const fut = lics.filter(f => sem(f) > sem(hoy));
+  if(fut.length){
+    const s = sem(fut[0]), de = fut.filter(f => sem(f) === s), visto = CR && CR[s];
+    const nuevo = !visto || (Date.parse(hoy) - Date.parse(visto)) / 864e5 <= 7;
+    h += `<a class="it" href="/Licitaciones/" style="text-decoration:none"><span class="hr-chip ${nuevo ? "hoy" : "dato"}">${nuevo ? "NUEVO" : "TESORO"}</span>` +
+         `<b>Cronograma de licitaciones del Tesoro: ${s.slice(5)}° semestre ${s.slice(0,4)}</b> <small>· ${de.length} licitaciones · la 1ª el ${ddmm(de[0])}</small></a>`;
+  }
+  const pl = lics.find(f => f >= hoy);
+  const prox = ((A && A.datos) || []).filter(x => x.fecha >= hoy)
+    .concat(pl ? [{fecha: pl, dato: "Licitación del Tesoro", periodo: "", tesoro: true}] : [])
+    .sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0).slice(0, 8);
   const sg = v => (v > 0 ? "+" : "") + fmt(v,1) + "%";
   const conNumero = x => {   // EMAE y balanza: el día que salen, con el dato (lo baja el bot a las 16 h)
     const e = D && D.emae, c = D && D.ica;
@@ -920,7 +934,11 @@ async function agenda(){
     if(num){ h += it("HOY · INDEC", "hoy", num); return; }
     const chip = x.fecha === hoy ? "HOY" : x.fecha === man ? "MAÑANA" : ddmm(x.fecha);
     const cls = x.fecha === hoy ? "hoy" : "prox";
-    h += it(chip, cls, `<b>${x.dato}</b> <small>${x.periodo ? "· " + x.periodo : ""}${x.fecha <= man ? " · INDEC " + (A.hora||"16 h") : ""}</small>`);
+    if(x.tesoro){
+      const ll = cal.filter(e => e.tipo === "llamado" && e.fecha <= x.fecha).map(e => e.fecha).sort().pop();
+      h += it(chip, cls, `<b>Licitación del Tesoro</b> <small>· Finanzas${ll && ll >= hoy && ll < x.fecha ? " · llamado " + ddmm(ll) : ""}</small>`); return;
+    }
+    h += it(chip, cls, `<b>${x.dato}</b> <small>${x.periodo ? "· " + x.periodo : ""}${x.fecha <= man ? " · INDEC " + ((A && A.hora)||"16 h") : ""}</small>`);
   });
   const el = document.getElementById("agenda");
   if(!h){ el.hidden = true; return; }
